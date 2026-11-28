@@ -37,7 +37,7 @@ The only feedback loop allowed is the running app itself: read the dev process o
 
 ## Workflow
 
-1. **Open the app.** If the dev app is not already running, start it in the background from the repository root with `npm run dev` (Electron with watch and renderer hot reload) and tell the user it is open. Reuse the same process for the whole session; only restart it if it crashes or stops reloading.
+1. **Open the app.** First check whether a dev app is already running from this checkout, for example with `pgrep -af "electron-vite dev"` and matching the repository path in its command line. If one is running, do not start another: it already hot-reloads the files you edit, and a second Electron instance exits right away because the app allows a single instance. Tell the user to look at the window they already have open. Only when none is running, start it in the background from the repository root with `npm run dev` (Electron with watch and renderer hot reload) and tell the user it is open. Reuse the same process for the whole session; only restart it if it crashes or stops reloading. In the final step, stop only a dev app you started yourself, never one the user was already running.
 2. **Apply the requested UI change.** Keep each round focused on what the user asked.
 3. **Report briefly and wait.** Say what changed and where (files or screen area), then wait for the user's feedback. Do not claim it is done or verified.
 4. **Iterate.** Apply the user's points (positions, spacing, colors, copy, layout) and go back to step 3. Ask a short question only when a coordinate or reference is genuinely ambiguous.
@@ -45,7 +45,7 @@ The only feedback loop allowed is the running app itself: read the dev process o
 
 ## After approval
 
-1. Stop the dev app started in step 1.
+1. Stop the dev app if you started it in step 1. Leave a dev app the user was already running alone, but warn them that the smoke and E2E checks may conflict with it and ask them to close it first if needed.
 2. Run the full checklist in `AGENTS.md`, in order, from the repository root. Fix every failure, including tests broken by the UI change, missing test coverage, lint and quality issues, and rerun the affected checks.
 3. If a fix would change the approved visual, tell the user before applying it.
 4. Commit following `RULES.md` and `.agents/skills/git-pr-conventions/SKILL.md`. Push or open a pull request only when the user asks.
