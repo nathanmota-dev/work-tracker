@@ -26,7 +26,7 @@ beforeAll(async () => {
   database = await import("../../db/index.ts");
   Queue = (await import("../../preparation/batch-queue.ts")).PreparationQueue;
   handle = (await import("../../preparation/batch-http.ts")).handleBatches;
-  writeProfile(home, { summary: "Synthetic resume." });
+  await writeProfile(home, { summary: "Synthetic resume." });
 });
 beforeEach(() => { queue?.close(); database.db().exec("UPDATE preparation_batch_items SET status = 'cancelled'"); generate.mockClear(); queue = new Queue(service, () => true, () => {}, 0); });
 afterAll(() => {

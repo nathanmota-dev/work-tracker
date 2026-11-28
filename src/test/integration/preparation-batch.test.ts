@@ -103,14 +103,14 @@ beforeAll(async () => {
   Service = (await import("../../preparation/service.ts")).PreparationService;
   Queue = (await import("../../preparation/batch-queue.ts")).PreparationQueue;
   routeApi = (await import("../../server/routes.ts")).routeApi;
-  writeProfile(home);
+  await writeProfile(home);
 });
-beforeEach(() => {
+beforeEach(async () => {
   // Each scenario starts without a form reserving the portal.
   database?.db().exec("UPDATE preparation_batch_items SET status = 'cancelled', holds_portal = 0 WHERE status NOT IN ('completed', 'cancelled')");
   for (const key of Object.keys(modes)) delete modes[key];
   calls.length = 0;
-  writeProfile(home);
+  await writeProfile(home);
   start();
 });
 afterAll(() => { queue?.close(); database?.closeDb(); rmSync(home, { recursive: true, force: true }); if (previousHome === undefined) delete process.env.WORK_TRACKER_HOME; else process.env.WORK_TRACKER_HOME = previousHome; });
@@ -254,11 +254,11 @@ test("a fill interrupted with an unknown outcome is never repeated without revie
 }, 120_000);
 
 test("the base preview is reused only while the sources keep the same version", async () => {
-  writeProfile(home, { summary: "Cache baseline project with React and Node.js." });
+  await writeProfile(home, { summary: "Cache baseline project with React and Node.js." });
   const before = { ...compiled };
   const first = create([job("Cache A"), job("Cache B")]);
   // Editing the sources after creating a batch does not change the version its items use.
-  writeProfile(home, { summary: "Edited project with React and Node.js." });
+  await writeProfile(home, { summary: "Edited project with React and Node.js." });
   await settled(first.id);
   expect(compiled.base - before.base).toBe(1);
   expect(compiled.tailored - before.tailored).toBe(2);

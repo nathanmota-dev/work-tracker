@@ -51,7 +51,7 @@ beforeAll(async () => {
   store = await import("../../preparation/store.ts");
   preparationModule = await import("../../preparation/service.ts");
   variantModule = await import("../../variants/service.ts");
-  writeProfile(home, { summary: "Generic project with C# and .NET." });
+  await writeProfile(home, { summary: "Generic project with C# and .NET." });
   jobId = (database.db().query("INSERT INTO jobs (title, company_name, description, link) VALUES ('Engineer', 'Example', 'C# role', 'https://example.com/apply') RETURNING id").get() as { id: number }).id;
   services = create();
 });
@@ -87,9 +87,9 @@ test("generates a validated variant once and reuses its exact PDF in Apply witho
   const regenerated = await settled(services.variants.regenerate({ id: ready.id }).id);
   expect(regenerated.pdf!.id).not.toBe(ready.pdf!.id);
   expect(documents.approvedDocument(run.id).pdfHash).toBe(variantHash);
-  writeProfile(home, { summary: "Changed generic project with C# and .NET." });
+  await writeProfile(home, { summary: "Changed generic project with C# and .NET." });
   expect(services.variants.get(ready.id).stale).toBe(true);
-  writeProfile(home, { summary: "Generic project with C# and .NET." });
+  await writeProfile(home, { summary: "Generic project with C# and .NET." });
 }, 120000);
 
 test("imports a ready PDF, archives variants and refuses archived ones in Apply", async () => {

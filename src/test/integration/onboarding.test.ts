@@ -94,7 +94,7 @@ test("Setup and Get started follow a new workspace to its first application and 
 
   // Uploading a profile builds the base resume and completes the skipped step.
   await save(source, { skipped: [] });
-  writeProfile(source.home, { name: "Ada Lovelace" });
+  await writeProfile(source.home, { name: "Ada Lovelace" });
   expect(await states(source)).toEqual(["done", "done", "done", "done"]);
 
   // A failing diagnostic of a changed command leaves no ready agent, but the finished setup stays finished.
@@ -115,7 +115,8 @@ test("Setup and Get started follow a new workspace to its first application and 
   restored.restore.restoreBackup(backup.path, backup.fingerprint);
   const after = await status(restored);
   expect(after).toMatchObject({ hidden: true, completedAt: expect.any(String), setupCompletedAt: expect.any(String), complete: true, next: null });
-  expect(after.steps.map(step => step.state)).toEqual(["skipped", "done", "done", "done"]);
+  // The profile is in the database, so the backup restores it and the resume step is done.
+  expect(after.steps.map(step => step.state)).toEqual(["done", "done", "done", "done"]);
   // Passing diagnostics are restored with the config whose commands they verified.
   expect(after).toMatchObject({ agentReady: true, readyAgents: ["acp/opencode"] });
 });
