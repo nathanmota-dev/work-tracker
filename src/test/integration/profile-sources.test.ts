@@ -106,7 +106,7 @@ test("resume data replaces the LinkedIn export only when confirmed, and a frozen
   expect(JSON.parse(readFileSync(dataFile, "utf8"))).toEqual(data);
   const after = sources.snapshotSources();
   expect(after.version).not.toBe(before.version);
-  expect(after.data).toMatchObject({ name: "Dana Data", skills: ["React"], profileSources: { references: [{ file: "backend-resume.pdf" }, { file: "frontend-resume.pdf" }] } });
+  expect(after.data).toMatchObject({ name: "Dana Data", skills: [{ name: "React", group: "Outros" }], profileSources: { references: [{ file: "backend-resume.pdf" }, { file: "frontend-resume.pdf" }] } });
   const batch = sources.snapshotSources(frozen);
   expect(batch.version).toBe(before.version);
   expect(batch.data).toEqual(before.data);

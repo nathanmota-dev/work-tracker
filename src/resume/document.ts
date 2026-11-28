@@ -1,4 +1,5 @@
 import { profileDate } from "../profile/dates.ts";
+import { resumeSkills, skillGroups } from "../preparation/resume-skills.ts";
 
 export interface ResumeSkillGroup { name: string; items: string[] }
 /** What the base resume shows, already in reading order; hidden entries are left out. */
@@ -10,7 +11,7 @@ export interface ResumeDocument {
   links: string[];
   summary: string;
   education: { school: string; location: string; degree: string; start: string; end: string }[];
-  /** Grouped skills; a source without groups gives one group with an empty name. */
+  /** Skills by group, in the order the profile lists them. */
   skills: ResumeSkillGroup[];
   work: { company: string; title: string; start: string; end: string; detail: string; highlights: string[] }[];
   projects: { name: string; description: string; date: string; techStack: string[]; highlights: string[] }[];
@@ -26,13 +27,6 @@ const shown = (value: unknown) => objects(value).filter(item => item.hidden !== 
 const link = (value: unknown) => { const url = text(value); return /^(?:https?:\/\/|mailto:)/i.test(url) ? url : ""; };
 const highlights = (item: Data) => { const list = strings(item.highlights); return list.length ? list : strings([item.description]); };
 
-function skills(data: Data): ResumeSkillGroup[] {
-  const groups = objects(data.skillGroups).map(group => ({ name: text(group.name), items: strings(group.items) })).filter(group => group.items.length);
-  if (groups.length) return groups;
-  const flat = strings(data.skills);
-  return flat.length ? [{ name: "", items: flat }] : [];
-}
-
 /** The base resume of a resume data file, with its texts exactly as written. */
 export function documentFromData(data: Data): ResumeDocument {
   const contact = (data.contact && typeof data.contact === "object" ? data.contact : {}) as Data;
@@ -42,7 +36,7 @@ export function documentFromData(data: Data): ResumeDocument {
     links: [...objects(contact.social).map(item => link(item.url)), link(data.personalWebsiteUrl)].filter(Boolean),
     summary: text(data.summary),
     education: shown(data.education).map(item => ({ school: text(item.school), location: text(item.location), degree: text(item.degree), start: profileDate(item.start), end: profileDate(item.end) })),
-    skills: skills(data),
+    skills: skillGroups(resumeSkills(data)),
     work: shown(data.work).map(item => ({ company: text(item.company), title: text(item.title), start: profileDate(item.start), end: profileDate(item.end), detail: strings(item.techStack).join(", ") || text(item.location), highlights: strings(item.highlights) })),
     projects: shown(data.projects).map(item => ({ name: text(item.name), description: projectSubtitle(item), date: profileDate(item.date), techStack: strings(item.techStack), highlights: highlights(item) })),
     certifications: strings(data.certifications),

@@ -8,8 +8,8 @@
     }
   ],
   "skills": [
-    "React",
-    "TypeScript"
+    { "name": "React", "group": "Front-End" },
+    { "name": "TypeScript", "group": "Front-End" }
   ],
   "work": [
     {

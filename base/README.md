@@ -27,7 +27,7 @@ resume** mostra o código, somente leitura, e o PDF.
 | `contact.email`, `contact.tel`, `contact.social[].url`, `personalWebsiteUrl` | Linhas de contato e links |
 | `summary` | Resumo Profissional |
 | `education[]`: `school`, `location`, `degree`, `start`, `end` | Formação Acadêmica |
-| `skillGroups[]`: `name`, `items` | Habilidades agrupadas; sem grupos, usa `skills` numa lista única |
+| `skills[]`: `name`, `group` | Habilidades, agrupadas por `group` na ordem em que cada grupo aparece |
 | `work[]`: `company`, `title`, `start`, `end`, `techStack`, `highlights` | Experiência Profissional |
 | `projects[]`: `name`, `description`, `date`, `techStack`, `highlights` | Projetos |
 | `certifications[]` | Certificações |
@@ -38,6 +38,9 @@ resume** mostra o código, somente leitura, e o PDF.
   currículo base, mas continua disponível como evidência para currículos
   adaptados.
 - Os textos aparecem exatamente como escritos. Seções sem dados são omitidas.
+- O formato antigo de habilidades ainda é aceito na importação: `skillGroups[]`
+  (`name`, `items`) vira um grupo por item, e uma lista simples em `skills`
+  (`["React"]`) ou uma habilidade sem `group` vai para o grupo `Outros`.
 - Descrições e realizações devem explicar sua contribuição real. Use tecnologias
   e frameworks nas listas, sem bibliotecas de ícones, animação ou componentes.
 

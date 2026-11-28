@@ -40,8 +40,8 @@ test("only an absolute existing folder is a profile folder", () => {
 test("uses the first LinkedIn export as the profile and the other PDFs as references", () => {
   const evidence = profileEvidence("/profile");
   expect(evidence.source).toEqual({ kind: "linkedin", file: "export.pdf" });
-  expect(evidence.raw).toMatchObject({ name: "Alex Example", skills: ["ReactJs"], work: [{ company: "Northwind Labs" }] });
-  expect(evidence.data).toMatchObject({ name: "Alex Example", skills: ["React"], profileSources: { references: [{ file: "second-export.pdf", text: "Older export" }, { file: "focus.pdf", text: "Resume" }] } });
+  expect(evidence.raw).toMatchObject({ name: "Alex Example", skills: [{ name: "ReactJs", group: "Outros" }], work: [{ company: "Northwind Labs" }] });
+  expect(evidence.data).toMatchObject({ name: "Alex Example", skills: [{ name: "React", group: "Outros" }], profileSources: { references: [{ file: "second-export.pdf", text: "Older export" }, { file: "focus.pdf", text: "Resume" }] } });
   expect(evidence.assets).toEqual([
     { file: "export.pdf", kind: "linkedin", status: "imported", warnings: ["No summary."] },
     { file: "second-export.pdf", kind: "linkedin", status: "imported", warnings: [] },
@@ -56,7 +56,7 @@ test("prefers the resume data file and keeps every export as reference text", ()
   dataFile = DATA;
   const evidence = profileEvidence("/profile");
   expect(evidence.source).toEqual({ kind: "data", file: "resume-data.json" });
-  expect(evidence.raw).toEqual({ name: "Dana Data", skills: ["ReactJs"] });
+  expect(evidence.raw).toEqual({ name: "Dana Data", skills: [{ name: "ReactJs", group: "Outros" }] });
   expect((evidence.data!.profileSources as { references: { file: string }[] }).references.map(item => item.file)).toEqual(["export.pdf", "second-export.pdf", "focus.pdf"]);
   expect(evidence.assets[0]).toEqual({ file: "resume-data.json", kind: "data", status: "imported", warnings: [] });
 });
@@ -69,7 +69,7 @@ test("reports an unreadable data file and returns the profile without references
   expect(broken.source?.kind).toBe("linkedin");
   dataFile = DATA;
   vi.mocked(profileAssets).mockReturnValue({ assets: [], warnings: [] });
-  expect(profileEvidence("/profile")).toEqual({ data: { name: "Dana Data", skills: ["React"] }, raw: { name: "Dana Data", skills: ["ReactJs"] }, source: { kind: "data", file: "resume-data.json" }, warnings: [], assets: [{ file: "resume-data.json", kind: "data", status: "imported", warnings: [] }] });
+  expect(profileEvidence("/profile")).toEqual({ data: { name: "Dana Data", skills: [{ name: "React", group: "Outros" }] }, raw: { name: "Dana Data", skills: [{ name: "ReactJs", group: "Outros" }] }, source: { kind: "data", file: "resume-data.json" }, warnings: [], assets: [{ file: "resume-data.json", kind: "data", status: "imported", warnings: [] }] });
   vi.mocked(fs.existsSync).mockReturnValue(false);
   expect(profileEvidence("/missing")).toEqual({ data: null, raw: null, source: null, warnings: [], assets: [] });
 });

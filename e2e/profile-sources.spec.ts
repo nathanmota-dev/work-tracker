@@ -72,9 +72,9 @@ test('Profile sources: the base resume is generated from the profile, a LinkedIn
   await workspace.ready('Application')
   await page.getByRole('button', { name: 'Generate resume', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Approve this version', exact: true })).toBeEnabled({ timeout: 90_000 })
-  const profile = workspace.calls('tailor').at(-1)!.profile as { name: string; skills: string[]; work: { company: string }[]; profileSources: { references: { file: string }[] } }
+  const profile = workspace.calls('tailor').at(-1)!.profile as { name: string; skills: { name: string; group: string }[]; work: { company: string }[]; profileSources: { references: { file: string }[] } }
   expect(profile.name).toBe('Alex Example')
-  expect(profile.skills).toEqual(['TypeScript', 'React', 'PostgreSQL'])
+  expect(profile.skills).toEqual(['TypeScript', 'React', 'PostgreSQL'].map(name => ({ name, group: 'Outros' })))
   expect(profile.work.map(role => role.company)).toEqual(['Northwind Labs', 'Northwind Labs', 'Contoso Analytics', 'Fabrikam Studio'])
   expect(profile.profileSources.references.map(reference => reference.file)).toEqual(['placed-by-hand.pdf'])
 })

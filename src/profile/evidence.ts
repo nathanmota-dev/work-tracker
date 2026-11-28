@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
-import { parseResumeData } from "../preparation/resume-data.ts";
+import { normalizeResumeData, readResumeData } from "../preparation/resume-data.ts";
 import { profileAssets } from "./assets.ts";
 import { linkedinData } from "./linkedin-data.ts";
 import { cachedImports } from "./store.ts";
@@ -27,10 +27,10 @@ function dataFile(dir: string, assets: ProfileAssetState[], warnings: string[]):
   const path = join(dir, DATA_FILE);
   if (!existsSync(path)) return null;
   try {
-    const text = readFileSync(path, "utf8");
-    const data = parseResumeData(text, ".json");
+    const raw = readResumeData(readFileSync(path, "utf8"), ".json");
+    const data = normalizeResumeData(raw);
     assets.push({ file: DATA_FILE, kind: "data", status: "imported", warnings: [] });
-    return { data, raw: JSON.parse(text) as Data, source: { kind: "data", file: DATA_FILE } };
+    return { data, raw, source: { kind: "data", file: DATA_FILE } };
   } catch (error) {
     const message = (error as Error).message;
     warnings.push(`${DATA_FILE}: ${message}`);
@@ -60,7 +60,7 @@ export function profileEvidence(dir: string): ProfileEvidence {
     if (!item.text) continue;
     if (item.profile && !structured) {
       const raw = linkedinData(item.profile);
-      structured = { data: parseResumeData(JSON.stringify(raw), ".json"), raw, source: { kind: "linkedin", file: asset.file } };
+      structured = { data: normalizeResumeData(raw), raw, source: { kind: "linkedin", file: asset.file } };
       continue;
     }
     if (item.profile) warnings.push(`${asset.file} is a LinkedIn export, but ${structured!.source!.file} is your profile; the export is used as reference text only.`);

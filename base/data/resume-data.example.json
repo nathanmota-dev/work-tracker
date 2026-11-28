@@ -20,9 +20,11 @@
       "end": "2024-12"
     }
   ],
-  "skillGroups": [
-    { "name": "Front-End", "items": ["TypeScript", "React"] },
-    { "name": "Back-End", "items": ["Node.js", "PostgreSQL"] }
+  "skills": [
+    { "name": "TypeScript", "group": "Front-End" },
+    { "name": "React", "group": "Front-End" },
+    { "name": "Node.js", "group": "Back-End" },
+    { "name": "PostgreSQL", "group": "Back-End" }
   ],
   "work": [
     {
