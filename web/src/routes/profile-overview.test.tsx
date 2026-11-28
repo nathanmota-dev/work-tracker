@@ -35,6 +35,7 @@ beforeEach(() => {
         entry({ organization: "Freelance", start: "2019-01", end: "" }),
       ],
       education: [entry({ title: "BSc Information Systems", organization: "State University", start: "2019-08", end: "2025-08" })],
+      skills: [{ name: "Front-End", items: ["React", "Angular"] }, { name: "Back-End", items: ["Go"] }],
     },
   }
   vi.mocked(useApi).mockImplementation(((path: string) => ({
@@ -63,7 +64,10 @@ it("reads the profile like a resume: identity, counts, roles, about, timeline an
   fireEvent.click(screen.getByRole("button", { name: "Show all (4)" }))
   expect(screen.getByText("Freelance")).toBeInTheDocument()
   expect(screen.getByText("01/2019")).toBeInTheDocument()
-  expect(screen.getByRole("list", { name: "Skills" })).toHaveTextContent("ReactAngularGo")
+  const skills = screen.getByRole("region", { name: "Skills" })
+  expect(within(skills).getByRole("heading", { name: "Front-End" })).toBeInTheDocument()
+  expect(within(skills).getByRole("list", { name: "Front-End skills" })).toHaveTextContent("ReactAngular")
+  expect(within(skills).getByRole("list", { name: "Back-End skills" })).toHaveTextContent("Go")
   expect(screen.getByRole("list", { name: "Languages" })).toHaveTextContent("English · Professional")
   expect(screen.getByRole("list", { name: "Certifications" })).toHaveTextContent("AWS Cloud Practitioner")
   expect(screen.getByText(/From LinkedIn\. Your own edits are never replaced/)).toBeInTheDocument()
@@ -72,7 +76,7 @@ it("reads the profile like a resume: identity, counts, roles, about, timeline an
 
 it("lists what is missing and completes it with an answer or an import", async () => {
   answers = [answer("full_name", "Taylor Example")]
-  sources = { ...sources, about: null, resume: { experience: [], education: [] } }
+  sources = { ...sources, about: null, resume: { experience: [], education: [], skills: [] } }
   render(<ProfileOverview />)
   const checklist = within(screen.getByRole("region", { name: "What's missing" }))
   expect(checklist.getByText("1 of 11 complete")).toBeInTheDocument()
@@ -153,4 +157,26 @@ it("keeps the editor open with the error when the profile cannot be saved", asyn
   fireEvent.click(screen.getByRole("button", { name: "Save changes" }))
   expect(await screen.findByRole("alert")).toHaveTextContent("Import your resume data or LinkedIn PDF before editing your profile.")
   expect(screen.getByRole("button", { name: "Save changes" })).toBeInTheDocument()
+})
+
+it("edits skills by group: a skill typed in another group moves there, and the groups are saved", async () => {
+  render(<ProfileOverview />)
+  fireEvent.click(screen.getByRole("button", { name: "Edit skills" }))
+  fireEvent.change(screen.getByRole("textbox", { name: "Add to Back-End" }), { target: { value: "react, Node.js" } })
+  fireEvent.click(within(screen.getAllByRole("listitem").find(item => within(item).queryByRole("textbox", { name: "Add to Back-End" }))!).getByRole("button", { name: "Add" }))
+  expect(screen.getByRole("list", { name: "Skills in Front-End" })).toHaveTextContent("Angular")
+  expect(screen.getByRole("list", { name: "Skills in Back-End" })).toHaveTextContent("GoReactNode.js")
+  fireEvent.click(screen.getByRole("button", { name: "Add group" }))
+  fireEvent.change(screen.getByRole("textbox", { name: "Add to group 3" }), { target: { value: "Docker" } })
+  fireEvent.keyDown(screen.getByRole("textbox", { name: "Add to group 3" }), { key: "Enter" })
+  expect(screen.getByRole("alert")).toHaveTextContent("Name every group that has skills.")
+  expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled()
+  fireEvent.change(screen.getByRole("textbox", { name: "Name of group 3" }), { target: { value: "back-end" } })
+  expect(screen.getByRole("alert")).toHaveTextContent("There are two groups named back-end.")
+  fireEvent.change(screen.getByRole("textbox", { name: "Name of back-end" }), { target: { value: "DevOps" } })
+  fireEvent.click(screen.getByRole("button", { name: "Move DevOps up" }))
+  fireEvent.click(screen.getByRole("button", { name: "Save changes" }))
+  await waitFor(() => expect(window.desktop!.request).toHaveBeenCalledWith("profile-resume/skills", { items: [
+    { name: "Angular", group: "Front-End" }, { name: "Docker", group: "DevOps" }, { name: "Go", group: "Back-End" }, { name: "React", group: "Back-End" }, { name: "Node.js", group: "Back-End" },
+  ] }))
 })

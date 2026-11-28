@@ -19,10 +19,16 @@ test("lists the data entries newest first, current roles on top, marking hidden 
   expect(resume.education.map(entry => [entry.organization, entry.end, entry.location])).toEqual([["State University", "2025-08", "Monte Carmelo, MG"], ["Technical School", "2016", ""]]);
 });
 
+test("carries each saved entry's id and lists the skills by group", () => {
+  const resume = profileResume({ work: [{ id: 4, company: "Northwind" }], skills: [{ name: "Go", group: "Back-End" }, { name: "React", group: "Front-End" }, { name: "SQL", group: "Back-End" }] });
+  expect(resume.experience[0]).toMatchObject({ id: 4, organization: "Northwind" });
+  expect(resume.skills).toEqual([{ name: "Back-End", items: ["Go", "SQL"] }, { name: "Front-End", items: ["React"] }]);
+});
+
 test("reads other field names and ignores malformed entries", () => {
   expect(profileResume({ work: [null, "x", {}, { position: "Analyst", name: "Fabrikam", startDate: "2020-05-10", summary: "Reports" }], education: "none" })).toEqual({
     experience: [{ title: "Analyst", organization: "Fabrikam", start: "2020-05", end: "", location: "", bullets: ["Reports"], skills: [] }],
-    education: [],
+    education: [], skills: [],
   });
-  expect(profileResume(null)).toEqual({ experience: [], education: [] });
+  expect(profileResume(null)).toEqual({ experience: [], education: [], skills: [] });
 });

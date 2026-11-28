@@ -86,10 +86,13 @@ export interface ResumeEntry {
   /** Kept as evidence for tailored resumes but left out of the base resume. */
   hidden?: boolean;
 }
-/** Experience and education of the structured source, most recent first. */
+/** Skills under one group, such as "Front-End", in the profile's order. */
+export interface SkillGroup { name: string; items: string[] }
+/** Experience and education of the profile, most recent first, and its skills by group. */
 export interface ProfileResume {
   experience: ResumeEntry[];
   education: ResumeEntry[];
+  skills: SkillGroup[];
 }
 
 export type AssetStatus ="imported" | "pending" | "failed";

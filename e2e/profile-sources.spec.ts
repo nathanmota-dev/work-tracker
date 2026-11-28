@@ -44,7 +44,7 @@ test('Profile sources: the base resume is generated from the profile, a LinkedIn
   const personal = page.getByRole('region', { name: 'Personal details' })
   await expect(personal.getByRole('button', { name: 'Edit Email', exact: true })).toHaveAttribute('title', 'alex@example.com · From LinkedIn')
   await expect(personal.getByRole('button', { name: 'Edit LinkedIn profile', exact: true })).toContainText('https://www.linkedin.com/in/alex-ex/')
-  await expect(page.getByRole('list', { name: 'Skills' })).toContainText('PostgreSQL')
+  await expect(page.getByRole('region', { name: 'Skills' }).getByRole('list', { name: 'Outros skills' })).toContainText('PostgreSQL')
   expect(workspace.query("SELECT key, source FROM answer_autofill ORDER BY key")).toEqual(
     ['city', 'country', 'email', 'first_name', 'full_name', 'languages', 'last_name', 'linkedin_url', 'location', 'summary'].map(key => ({ key, source: 'linkedin' })))
 

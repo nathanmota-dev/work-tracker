@@ -8,6 +8,7 @@ import { ProfileSources } from "@/components/profile-sources"
 import { InlineAnswers } from "@/components/profile-inline-edit"
 import { MissingSummary, ProfileChecklist, type ProfileCheck } from "@/components/profile-checklist"
 import { ChipListEditor } from "@/components/chip-list-editor"
+import { SkillGroupsEditor, SkillGroupsView, flatten } from "@/components/skill-groups-editor"
 import { ResumeEntryEditor } from "@/components/resume-entry-editor"
 import { Chips, EditButton, ProfileLink, ProfileSection, SectionEmpty, Timeline } from "@/components/profile-resume"
 import { initials } from "@/components/opportunity-card"
@@ -16,7 +17,7 @@ import { prepareSkill } from "@/lib/agent"
 import { profileValue, syncProfileOnce, SOURCE_LABELS } from "@/lib/profile-details"
 import { useProfileSources } from "@/lib/profile-sources"
 import { ANSWER_CATALOG, answerEntries } from "../../../src/answers/catalog"
-import type { PersonalSource, ResumeEntry } from "../../../src/profile/types"
+import type { PersonalSource } from "../../../src/profile/types"
 
 /** Sections edited in place, by id, with the answers each one holds. */
 const SECTIONS: Record<string, string[]> = {
@@ -42,7 +43,7 @@ function useProfileView() {
   const rows = (answers.data ?? []).filter(row => (row.language ?? "default") === "default")
   const value = (key: string) => profileValue(rows, key).value
   const about = sources.data?.about
-  const resume = sources.data?.resume ?? { experience: [], education: [] }
+  const resume = sources.data?.resume ?? { experience: [], education: [], skills: [] }
   const name = value("full_name") || [value("first_name"), value("last_name")].filter(Boolean).join(" ")
   const roles = answerEntries(value("desired_role"))
   const summary = value("summary") || about?.summary || ""
@@ -65,11 +66,8 @@ function useProfileView() {
 type View = ReturnType<typeof useProfileView>
 /** Which section is open for editing, and how to open, close and save it. */
 type Editing = { section: string | null; open: (section: string) => void; close: () => void; saved: (notice?: string) => void }
-/** Skills changed on this page; they are not saved yet. */
-type ResumeEdits = Partial<{ skills: string[] }>
-const LOCAL_NOTICE = "Changes are shown on this page only; saving them to your resume data is not connected yet."
 /** A resume section of the profile, saved as a whole list. */
-type ResumeSection = "experience" | "education" | "certifications"
+type ResumeSection = "experience" | "education" | "skills" | "certifications"
 
 function ProfileHeader({ view, onImport }: { view: View; onImport: () => void }) {
   const { value, name, about } = view
@@ -146,13 +144,12 @@ function sourceNote(rows: Row[]) {
   return source && SOURCE_LABELS[source] ? `${SOURCE_LABELS[source]}. Your own edits are never replaced.` : "Your own edits are never replaced by an import."
 }
 
-function ProfileBody({ view, editing, edits, setEdits, importResume }: { view: View; editing: Editing; edits: ResumeEdits; setEdits: (edits: ResumeEdits) => void; importResume: () => void }) {
-  const { experience, education } = view.resume
-  const skills = edits.skills ?? view.about?.skills ?? []
+function ProfileBody({ view, editing, importResume }: { view: View; editing: Editing; importResume: () => void }) {
+  const { experience, education, skills } = view.resume
+  const skillCount = skills.reduce((total, group) => total + group.items.length, 0)
   const certifications = view.about?.certifications ?? []
-  const keep = (patch: ResumeEdits) => { setEdits({ ...edits, ...patch }); editing.saved(LOCAL_NOTICE) }
   // The section is saved in the profile; the page shows it once the profile is read again.
-  const save = async (section: ResumeSection, items: ResumeEntry[] | string[]) => {
+  const save = async (section: ResumeSection, items: unknown[]) => {
     await request(`profile-resume/${section}`, { items })
     view.refreshSources()
     editing.saved()
@@ -177,9 +174,9 @@ function ProfileBody({ view, editing, edits, setEdits, importResume }: { view: V
       {editing.section === "education" ? <ResumeEntryEditor kind="education" entries={education} onClose={editing.close} onSave={entries => save("education", entries)} />
         : education.length ? <Timeline entries={education} label="Education" limit={4} /> : <SectionEmpty action={importAction}>No education yet.</SectionEmpty>}
     </ProfileSection>
-    <ProfileSection id="profile-skills" title="Skills" count={skills.length} action={editAction("skills", "Skills", editing)}>
-      {editing.section === "skills" ? <ChipListEditor items={skills} label="Skills" placeholder="e.g. TypeScript, React, AWS" onClose={editing.close} onSave={items => keep({ skills: items })} />
-        : skills.length ? <Chips items={skills} label="Skills" /> : <SectionEmpty action={importAction}>No skills yet.</SectionEmpty>}
+    <ProfileSection id="profile-skills" title="Skills" count={skillCount} action={editAction("skills", "Skills", editing)}>
+      {editing.section === "skills" ? <SkillGroupsEditor groups={skills} onClose={editing.close} onSave={groups => save("skills", flatten(groups))} />
+        : skillCount ? <SkillGroupsView groups={skills} render={group => <Chips items={group.items} label={`${group.name} skills`} />} /> : <SectionEmpty action={importAction}>No skills yet.</SectionEmpty>}
     </ProfileSection>
     <ProfileSection id="profile-languages" title="Languages" count={view.languages.length} action={editAction("languages", "Languages", editing)}>
       <Editable id="languages" view={view} editing={editing} defaults={{ languages: view.languages.join(", ") }}>
@@ -218,7 +215,6 @@ export function ProfileOverview() {
   const view = useProfileView()
   const editing = useEditing()
   const [importing, setImporting] = useState(false)
-  const [edits, setEdits] = useState<ResumeEdits>({})
   const answer = (key: string) => { const id = sectionOf(key); if (id) editing.open(id) }
   return (
     <div className="grid gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_24rem]">
@@ -226,7 +222,7 @@ export function ProfileOverview() {
         <LoadState loading={view.answers.loading && !view.answers.data} error={view.answers.error} retry={view.answers.refresh} />
         <ProfileHeader view={view} onImport={() => setImporting(true)} />
         {editing.notice && <p role="status" className="text-sm">{editing.notice}</p>}
-        <ProfileBody view={view} editing={editing} edits={edits} setEdits={setEdits} importResume={() => setImporting(true)} />
+        <ProfileBody view={view} editing={editing} importResume={() => setImporting(true)} />
       </div>
       <aside className="space-y-6 lg:sticky lg:top-0 lg:self-start">
         <ProfileChecklist checks={view.checks} onAnswer={answer} onImport={() => setImporting(true)} />

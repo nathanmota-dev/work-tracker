@@ -1,5 +1,6 @@
 import { profileDate } from "./dates.ts";
 import { monthIndex } from "./linkedin/dates.ts";
+import { resumeSkills, skillGroups } from "../preparation/resume-skills.ts";
 import type { ProfileResume, ResumeEntry } from "./types.ts";
 
 type Data = Record<string, unknown>;
@@ -28,11 +29,12 @@ const course = (item: Data): ResumeEntry => ({
   start: profileDate(item.start ?? item.startDate), end: profileDate(item.end ?? item.endDate), location: text(item.location), bullets: [], skills: [], ...hidden(item),
 });
 
-/** The candidate's experience and education as the profile lists them; nothing is written. */
+/** The candidate's experience, education and grouped skills as the profile lists them; nothing is written. */
 export function profileResume(data: Data | null): ProfileResume {
   const named = (entry: ResumeEntry) => !!(entry.organization || entry.title);
   return {
     experience: newestFirst(objects(data?.work).map(work).filter(named)),
     education: newestFirst(objects(data?.education).map(course).filter(named)),
+    skills: skillGroups(resumeSkills(data)),
   };
 }
