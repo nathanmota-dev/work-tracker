@@ -63,7 +63,7 @@ async function generated(): Promise<PreparationRun> {
 beforeAll(async () => {
   database = await import("../../db/index.ts");
   Service = (await import("../../preparation/service.ts")).PreparationService;
-  writeProfile(home);
+  await writeProfile(home);
   restart();
 });
 beforeEach(() => {

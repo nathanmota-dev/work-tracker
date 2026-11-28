@@ -4,12 +4,14 @@ import { ENGLISH_EXPORT, bboxXhtml } from "../test/linkedin-fixtures.ts";
 import { profileAssets } from "./assets.ts";
 import { syncProfileAnswers } from "./autofill.ts";
 import { ensureProfileImported, importProfileAssets } from "./import.ts";
+import { adoptFolderProfile } from "./migrate.ts";
 import { cachedImports, saveImport } from "./store.ts";
 
 vi.mock("../preparation/command.ts", () => ({ runCommand: vi.fn() }));
 vi.mock("./assets.ts", () => ({ profileAssets: vi.fn() }));
 vi.mock("./store.ts", () => ({ cachedImports: vi.fn(), saveImport: vi.fn() }));
 vi.mock("./autofill.ts", () => ({ syncProfileAnswers: vi.fn() }));
+vi.mock("./migrate.ts", () => ({ adoptFolderProfile: vi.fn() }));
 
 const asset = (file: string) => ({ file, path: `/profile/${file}`, sha256: `hash-${file}` });
 const outputs: Record<string, string | Error> = {};
@@ -35,6 +37,8 @@ test("extracts the LinkedIn export, keeps other PDFs as reference text and recor
   expect(reference).toEqual({ hash: "hash-other.pdf", kind: "reference", file: "other.pdf", profile: null, text: "Jordan Sample Resume", warnings: [] });
   expect(scan).toMatchObject({ kind: "reference", text: "", warnings: ["The PDF has no extractable text. Scanned PDFs are not supported."] });
   expect(broken).toMatchObject({ kind: "reference", text: "", warnings: ["The PDF could not be read: pdftotext failed (1):"] });
+  // Without a saved profile, the folder's export becomes it.
+  expect(adoptFolderProfile).toHaveBeenCalledWith("/profile");
 });
 
 test("skips PDFs with a valid import unless forced", async () => {

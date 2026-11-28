@@ -1,4 +1,5 @@
 import { validateAnswer } from "../answers/catalog.ts";
+import { resumeSkills } from "../preparation/resume-skills.ts";
 import { profileUrl, webAddress } from "./linkedin/contact.ts";
 import type { PersonalField, PersonalKey, PersonalSource, ProfileAbout, StructuredSource } from "./types.ts";
 
@@ -82,7 +83,6 @@ export function personalFromSources(data: Data | null, kind: StructuredSource["k
 }
 
 const languages = (value: unknown) => (Array.isArray(value) ? value.flatMap(item => (typeof item === "string" ? (item.trim() ? [{ name: item.trim(), level: "" }] : []) : text((item as Data | null)?.name) ? [{ name: text((item as Data).name), level: text((item as Data).level) }] : [])) : []);
-const groupItems = (value: unknown) => (Array.isArray(value) ? value.flatMap(group => strings((group as Data | null)?.items)) : []);
 
 /** Read-only summary of the profile: headline, summary, current company, skills, languages and certifications. */
 export function aboutFromSources(data: Data | null): ProfileAbout | null {
@@ -90,7 +90,7 @@ export function aboutFromSources(data: Data | null): ProfileAbout | null {
   const current = Array.isArray(data.work) ? (data.work as Data[]).find(role => text(role?.end).toLowerCase() === "present") : undefined;
   const about: ProfileAbout = {
     headline: text(data.headline), summary: text(data.summary), currentCompany: text(current?.company),
-    skills: [...new Set([...groupItems(data.skillGroups), ...strings(data.skills), ...strings(data.techStack)])], languages: languages(data.languages), certifications: strings(data.certifications),
+    skills: [...new Set([...resumeSkills(data).map(skill => skill.name), ...strings(data.techStack)])], languages: languages(data.languages), certifications: strings(data.certifications),
   };
   return about.headline || about.summary || about.skills.length || about.languages.length || about.certifications.length ? about : null;
 }

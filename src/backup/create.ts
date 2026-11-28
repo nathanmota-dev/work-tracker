@@ -35,8 +35,8 @@ function excludedSources(): ExcludedSource[] {
     ["backups", paths.backups, "Earlier backups and migration snapshots are not copied into new backups."],
   ];
   const excluded = local.filter(([, path]) => existsSync(path)).map(([kind, path, reason]) => ({ kind, path, reason }));
-  // The base resume's LaTeX is generated again from the profile, so only the profile files matter.
-  if (existsSync(paths.profile)) excluded.push({ kind: "resume-source", path: paths.profile, reason: "Your profile files (resume data, LinkedIn export and resume PDFs) are not copied. Keep a separate copy of them." });
+  // The profile itself is in the database; the base resume's LaTeX is generated again from it.
+  if (existsSync(paths.profile)) excluded.push({ kind: "resume-source", path: paths.profile, reason: "Your profile is in the backup, but the PDFs in the profile folder (LinkedIn export and reference resumes) are not copied. Keep a separate copy of them." });
   return excluded;
 }
 

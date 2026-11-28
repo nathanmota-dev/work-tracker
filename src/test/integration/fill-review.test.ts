@@ -44,7 +44,7 @@ beforeAll(async () => {
   database = await import("../../db/index.ts");
   answers = await import("../../answers/store.ts");
   const { PreparationService } = await import("../../preparation/service.ts");
-  writeProfile(home, { summary: "Generic project delivered." });
+  await writeProfile(home, { summary: "Generic project delivered." });
   jobId = (database.db().query("INSERT INTO jobs (title, company_name, description, link) VALUES ('Engineer', 'Example', 'Generic role', 'https://example.com/apply') RETURNING id").get() as { id: number }).id;
   answers.saveAnswer({ key: "email", value: "candidate@example.com" });
   service = new PreparationService({

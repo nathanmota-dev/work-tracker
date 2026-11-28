@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from "react"
-import { ArrowDown, ArrowUp, ChevronDown, Plus, Trash2 } from "lucide-react"
+import { Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { InlineEditorForm, useSave } from "@/components/inline-editor"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { DatePicker } from "@/components/ui/date-picker"
 import { period } from "@/components/profile-resume"
+import { ExpandableRow } from "@/components/expandable-row"
 import { cn } from "@/lib/utils"
 import type { ResumeEntry } from "../../../src/profile/types"
 
@@ -17,9 +18,9 @@ const COPY: Record<EntryKind, { title: string; organization: string; add: string
 }
 const blank = (): ResumeEntry => ({ title: "", organization: "", start: "", end: "", location: "", bullets: [], skills: [] })
 /** The picker's `YYYY-MM-DD`; a month-only date opens on the 1st of that month. */
-const pickerValue = (value: string) => (/^\d{4}-\d{2}$/.test(value) ? `${value}-01` : /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : "")
+export const pickerValue = (value: string) => (/^\d{4}-\d{2}$/.test(value) ? `${value}-01` : /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : "")
 
-function Field({ label, children, wide }: { label: string; children: ReactNode; wide?: boolean }) {
+export function Field({ label, children, wide }: { label: string; children: ReactNode; wide?: boolean }) {
   return <label className={cn("grid content-start gap-1.5 text-sm", wide && "sm:col-span-2")}><span className="font-medium">{label}</span>{children}</label>
 }
 
@@ -73,28 +74,9 @@ function EntryRow({ kind, entry, index, count, open, disabled, onToggle, onChang
   const heading = entry.title || entry.organization || COPY[kind].untitled
   const detail = [entry.title ? entry.organization : "", period(entry)].filter(Boolean).join(" · ")
   return (
-    <li className="border-b last:border-b-0">
-      <button type="button" aria-expanded={open} onClick={onToggle}
-        className="flex w-full cursor-pointer items-center gap-3 py-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium">{heading}</span>
-          {!open && detail && <span className="block truncate text-xs text-muted-foreground">{detail}</span>}
-        </span>
-        <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} />
-      </button>
-      {open && (
-        <div className="space-y-4 pb-4 animate-in fade-in-0">
-          <EntryFields kind={kind} entry={entry} disabled={disabled} onChange={onChange} />
-          <div className="flex items-center gap-1">
-            <Button type="button" size="icon-sm" variant="ghost" aria-label="Move up" disabled={disabled || index === 0} onClick={() => onMove(-1)}><ArrowUp /></Button>
-            <Button type="button" size="icon-sm" variant="ghost" aria-label="Move down" disabled={disabled || index === count - 1} onClick={() => onMove(1)}><ArrowDown /></Button>
-            <Button type="button" size="sm" variant="ghost" className="ml-auto text-destructive hover:text-destructive" disabled={disabled} onClick={onRemove}>
-              <Trash2 />{COPY[kind].remove}
-            </Button>
-          </div>
-        </div>
-      )}
-    </li>
+    <ExpandableRow heading={heading} detail={detail} index={index} count={count} open={open} disabled={disabled} removeLabel={COPY[kind].remove} onToggle={onToggle} onMove={onMove} onRemove={onRemove}>
+      <EntryFields kind={kind} entry={entry} disabled={disabled} onChange={onChange} />
+    </ExpandableRow>
   )
 }
 

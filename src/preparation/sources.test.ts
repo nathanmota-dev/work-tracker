@@ -10,7 +10,7 @@ import { parseResumeData, sourcesConfig } from "./sources.ts";
 describe("static resume inputs", () => {
   test("accepts JSON, normalizes frameworks and rejects malformed array shapes", () => {
     const data = parseResumeData('{"skills":["ReactJs","NextJs","Shadcn/ui"],"projects":[{"techStack":["Node","TailwindCSS","next-intl"]}]}', ".json");
-    expect(data.skills).toEqual(["React", "Next.js"]);
+    expect(data.skills).toEqual([{ name: "React", group: "Outros" }, { name: "Next.js", group: "Outros" }]);
     expect(data.projects).toEqual([{ techStack: ["Node.js", "Tailwind CSS"] }]);
     expect(
       parseResumeData('{"education":[{"end":"2025-09"}]}', ".json"),

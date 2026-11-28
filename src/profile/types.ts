@@ -56,7 +56,7 @@ export interface ProfileImport {
 export interface ProfileReference { file: string; text: string }
 /** Evidence added to the profile under `profileSources`; the profile keys stay unchanged. */
 export interface ProfileSources { references: ProfileReference[] }
-/** The one structured source of the profile: the resume data file or the LinkedIn export. */
+/** The file the saved profile was imported from: a resume data file or a LinkedIn export. */
 export interface StructuredSource { kind: "data" | "linkedin"; file: string }
 
 export type PersonalKey = "first_name" | "last_name" | "full_name" | "email" | "phone" | "location" | "city" | "state" | "country" | "summary" | "languages" | "linkedin_url" | "github_url" | "portfolio_url";
@@ -73,8 +73,9 @@ export interface ProfileAbout {
   certifications: string[];
 }
 
-/** One role or course as the Profile page shows it; `source` tells which files describe it. */
+/** One role or course as the Profile page shows it; `id` is the saved entry an edit updates. */
 export interface ResumeEntry {
+  id?: number;
   title: string;
   organization: string;
   start: ProfileDate;
@@ -85,10 +86,27 @@ export interface ResumeEntry {
   /** Kept as evidence for tailored resumes but left out of the base resume. */
   hidden?: boolean;
 }
-/** Experience and education of the structured source, most recent first. */
+/** One project as the Profile page shows and edits it; `id` is the saved project an edit updates. */
+export interface ProjectEntry {
+  id?: number;
+  name: string;
+  description: string;
+  date: ProfileDate;
+  highlights: string[];
+  techStack: string[];
+  githubUrl: string;
+  deployUrl: string;
+  /** Kept as evidence for tailored resumes but left out of the base resume. */
+  hidden?: boolean;
+}
+/** Skills under one group, such as "Front-End", in the profile's order. */
+export interface SkillGroup { name: string; items: string[] }
+/** Experience and education of the profile, most recent first, its projects in order and its skills by group. */
 export interface ProfileResume {
   experience: ResumeEntry[];
   education: ResumeEntry[];
+  projects: ProjectEntry[];
+  skills: SkillGroup[];
 }
 
 export type AssetStatus ="imported" | "pending" | "failed";
@@ -113,8 +131,9 @@ export interface ProfileSourcesState {
   importing?: boolean;
 }
 /**
- * One uploaded file. `added` wrote it to the profile folder; `unchanged` found
- * the same bytes there already; `replace_required` wrote nothing because it
- * would replace the current structured source (`replaces`) and `replace` was not set.
+ * One uploaded file. `added` saved a data file as the profile or copied a PDF
+ * into the profile folder; `unchanged` found the same PDF there already;
+ * `replace_required` saved nothing because it would replace the saved profile
+ * (imported from `replaces`) and `replace` was not set.
  */
 export interface UploadResult { file: string; kind: "pdf" | "data"; status: "added" | "unchanged" | "replace_required"; replaces?: string }

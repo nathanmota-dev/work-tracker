@@ -19,6 +19,7 @@ import { nodeRequestListener } from "./http-adapter.ts";
 import { routeApi } from "./routes.ts";
 import { permissionStore } from "../acp/permission-store.ts";
 import { startProfileWatch, stopProfileWatch } from "../profile/watch.ts";
+import { adoptFolderProfile } from "../profile/migrate.ts";
 import { ensureMcpServers, onInstallChange } from "../mcp/install/index.ts";
 import { DescriptionFetcher } from "../jobs/description-fetch.ts";
 
@@ -118,8 +119,10 @@ export async function startBackend(flags: Flags = {}) {
       resolve();
     });
   });
-  // Files placed in the profile folder are imported without a confirmation.
-  startProfileWatch(() => { for (const table of ["profile_imports", "applicant_answers"]) broadcast(sockets, { type: "changed", table }); });
+  // An older version's resume data file moves into the database before anything reads the profile.
+  try { adoptFolderProfile(paths.profile); } catch (error) { console.error(`The profile folder's resume data could not be imported: ${(error as Error).message}`); }
+  // Files placed in the profile folder are imported without a confirmation; without a profile, one becomes it.
+  startProfileWatch(() => { for (const table of ["profile_imports", "applicant_answers", "resume_sources"]) broadcast(sockets, { type: "changed", table }); });
   // The default MCPs are installed in the background; the app opens meanwhile.
   onInstallChange(() => broadcast(sockets, { type: "changed", table: "integrations" }));
   void ensureMcpServers();

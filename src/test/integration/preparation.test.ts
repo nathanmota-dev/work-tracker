@@ -22,7 +22,7 @@ async function complete(id: string) {
 beforeAll(async () => {
   database = await import("../../db/index.ts");
   const { PreparationService } = await import("../../preparation/service.ts");
-  writeProfile(home);
+  await writeProfile(home);
   jobId = (database.db().query("INSERT INTO jobs (title, company_name, description, link) VALUES ('Engineer', 'Example', 'React developer role', 'https://example.com/apply') RETURNING id").get() as { id: number }).id;
   service = new PreparationService({
     isRunning: false, cancel: vi.fn(), subscribe: fn => { listeners.add(fn); return () => { listeners.delete(fn); }; },
@@ -161,7 +161,7 @@ test("approval binds the portal receipt to the exact PDF and freezes submitted i
   expect(() => service.submitted({ runId: run.id })).toThrow("Fill the portal");
   mode = "success";
   await complete(service.fill({ runId: run.id, reviewed: true }).id);
-  writeProfile(home, { summary: "Changed base project with React and Node.js." });
+  await writeProfile(home, { summary: "Changed base project with React and Node.js." });
   service.description({ jobId, description: "Changed job description" });
   expect(readFileSync(pdf.path)).toEqual(bytes);
   expect(service.details({ jobId }).documents!.find(v => v.id === version.id)).toMatchObject({ description: "React developer role", approvedAt: expect.any(String), usedAt: expect.any(String) });
@@ -175,7 +175,7 @@ test("approval binds the portal receipt to the exact PDF and freezes submitted i
   expect(readFileSync(pdf.path)).toEqual(bytes);
   // Return to the approved version; the final scenario confirms this exact usage.
   await complete(service.fill({ runId: run.id, reviewed: true }).id);
-  writeProfile(home);
+  await writeProfile(home);
 }, 60000);
 test("a failed version write rolls back registration and preserves the previous application", async () => {
   const prior = database.db().query("SELECT resume_path, preparation_run_id FROM applications ORDER BY id DESC LIMIT 1").get();
@@ -215,7 +215,7 @@ test("cancellation preserves the last completed application, and submission is e
   expect(() => service.fill({ runId: valid.id })).toThrow("already submitted");
   const frozen = database.db().query("SELECT * FROM application_documents WHERE application_id = ?").get(valid.application_id);
   expect(frozen).toMatchObject({ submitted_at: expect.any(String) });
-  writeProfile(home, { summary: "Future base project with React and Node.js." });
+  await writeProfile(home, { summary: "Future base project with React and Node.js." });
   await service.preview();
   expect(database.db().query("SELECT * FROM application_documents WHERE application_id = ?").get(valid.application_id)).toEqual(frozen);
 });

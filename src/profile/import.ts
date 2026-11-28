@@ -5,6 +5,7 @@ import { readBbox } from "./linkedin/bbox.ts";
 import { isLinkedInExport } from "./linkedin/detect.ts";
 import { parseLinkedInProfile } from "./linkedin/parse.ts";
 import { syncProfileAnswers } from "./autofill.ts";
+import { adoptFolderProfile } from "./migrate.ts";
 import { cachedImports, saveImport } from "./store.ts";
 import type { ProfileImport } from "./types.ts";
 
@@ -33,7 +34,9 @@ let queue: Promise<unknown> = Promise.resolve();
 /**
  * Extract every PDF of the profile folder that has no valid import (same hash
  * and parser version). Idempotent; `force` extracts them all again. Imports
- * run one at a time so a generation and the Import button never race.
+ * run one at a time so a generation and the Import button never race. Only
+ * the extractions are refreshed: the saved profile changes only when there is
+ * none yet, taken from the folder (`adoptFolderProfile`).
  */
 export function importProfileAssets(dir: string, options: { force?: boolean; signal?: AbortSignal } = {}): Promise<ImportResult> {
   const run = async () => {
@@ -47,6 +50,7 @@ export function importProfileAssets(dir: string, options: { force?: boolean; sig
       if (value.text) result.imported++;
       else result.failed++;
     }
+    adoptFolderProfile(dir);
     return result;
   };
   const next = queue.then(run, run);

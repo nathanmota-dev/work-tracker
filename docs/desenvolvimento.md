@@ -190,10 +190,16 @@ A versão da CLI vem do `package.json`. Código e licença de origem estão em
 ### Currículo pessoal e exemplos
 
 O currículo base é gerado a partir do perfil; não há projeto LaTeX para preparar.
-O usuário envia em **Profile → Import resume** uma fonte estruturada: o
-`resume-data.json` (formato em [`base/README.md`](../base/README.md)) ou o PDF do
-LinkedIn. As duas se substituem, com confirmação. Outros PDFs enviados ficam como
-currículos de referência. Tudo fica em `~/.work-tracker/profile`.
+O usuário importa em **Profile → Import resume** um arquivo de dados `.json`
+(formato em [`base/README.md`](../base/README.md)) ou o PDF do LinkedIn. O perfil
+fica no banco (`src/profile/resume-store.ts`, tabelas `profile_*` do schema v25), e
+cada importação o substitui inteiro, com confirmação. Experiência, educação,
+projetos, habilidades por grupo e certificações são editados no Profile e salvos
+por `POST /api/profile-resume/<seção>` (`src/profile/resume-sections.ts`). O
+`.json` não é guardado; o PDF do LinkedIn e os demais PDFs enviados, que ficam como
+currículos de referência, ficam em `~/.work-tracker/profile`. Ao iniciar, o backend
+move para o banco o `resume-data.json` que versões anteriores deixavam nessa pasta
+e apaga o arquivo depois de conferir a gravação (`src/profile/migrate.ts`).
 
 Os PDFs são lidos com Poppler (`pdftotext -bbox-layout` para o export do
 LinkedIn, `pdftotext -layout` para os demais) e o resultado fica em cache por hash
@@ -210,7 +216,9 @@ prioridade. O arquivo só é regravado quando muda, e a versão das fontes muda 
 com o perfil: prévias, currículos salvos e o Apply seguem essa versão. Arquivos
 colocados à mão na pasta de perfil também são importados sem clique: o backend
 importa o que estiver pendente ao iniciar, acompanha a pasta (`fs.watch`) e, como
-reserva, importa o que estiver pendente quando a tela é lida. A tela **Apply** está
+reserva, importa o que estiver pendente quando a tela é lida. Essas importações só
+atualizam o texto extraído; um export do LinkedIn colocado à mão vira o perfil
+apenas quando ainda não há perfil salvo. A tela **Apply** está
 no menu e nos botões de preparação de Jobs e Applications. Ela mostra o PDF base,
 gera um currículo no idioma da vaga usando o agente ACP selecionado, registra
 versões e relatórios, e preenche o portal com o PDF escolhido para revisão e envio

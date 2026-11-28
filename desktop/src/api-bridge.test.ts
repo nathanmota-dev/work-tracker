@@ -226,6 +226,18 @@ describe("api bridge", () => {
     }
     await expect(request({}, "profile-sources/choice")).rejects.toThrow("Unsupported API request")
   })
+  it("allows saving each edited section of the profile, and only as a write", async () => {
+    connectApiBridge({ address: "http://127.0.0.1:4000", token: "fixture" })
+    const fetch = vi.fn(async () => new Response("{}"))
+    vi.stubGlobal("fetch", fetch)
+    const request = electron.handlers.get("api:request")!
+    for (const section of ["experience", "education", "projects", "skills", "certifications"]) {
+      expect(await request({}, `profile-resume/${section}`, { items: [] })).toEqual({})
+      expect(fetch).toHaveBeenLastCalledWith(expect.objectContaining({ pathname: `/api/profile-resume/${section}` }), expect.objectContaining({ method: "POST" }))
+    }
+    await expect(request({}, "profile-resume/experience")).rejects.toThrow("Unsupported API request")
+    await expect(request({}, "profile-resume/photos", { items: [] })).rejects.toThrow("Unsupported API request")
+  })
   it("allows reading the best ATS match per job and one job's ATS scores", async () => {
     connectApiBridge({ address: "http://127.0.0.1:4000", token: "fixture" })
     const fetch = vi.fn(async () => new Response("[]"))

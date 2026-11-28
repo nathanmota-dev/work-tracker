@@ -2,15 +2,15 @@ import { createHash } from "node:crypto";
 import * as fs from "node:fs";
 import { beforeEach, expect, test, vi } from "vitest";
 import { profileAssets } from "./assets.ts";
-import { profileEvidence } from "./evidence.ts";
 import { readBbox } from "./linkedin/bbox.ts";
 import { isLinkedInExport } from "./linkedin/detect.ts";
+import { profileSource, replaceProfile } from "./resume-store.ts";
 import type { StructuredSource } from "./types.ts";
 import { safeName, uploadProfileFile } from "./upload.ts";
 
 vi.mock("../paths.ts", () => ({ paths: { profile: "/profile" } }));
 vi.mock("./assets.ts", () => ({ MAX_ASSETS: 2, MAX_ASSET_BYTES: 64, profileAssets: vi.fn() }));
-vi.mock("./evidence.ts", () => ({ DATA_FILE: "resume-data.json", profileEvidence: vi.fn() }));
+vi.mock("./resume-store.ts", () => ({ profileSource: vi.fn(), replaceProfile: vi.fn() }));
 vi.mock("./linkedin/bbox.ts", () => ({ readBbox: vi.fn(async (path: string) => [{ path }]) }));
 vi.mock("./linkedin/detect.ts", () => ({ isLinkedInExport: vi.fn() }));
 
@@ -22,7 +22,8 @@ let source: StructuredSource | null;
 beforeEach(() => {
   files.clear();
   source = null;
-  vi.mocked(profileEvidence).mockImplementation(() => ({ data: null, raw: null, source, warnings: [], assets: [] }));
+  vi.mocked(profileSource).mockImplementation(() => source);
+  vi.mocked(replaceProfile).mockClear();
   vi.mocked(isLinkedInExport).mockImplementation(pages => files.get((pages[0] as unknown as { path: string }).path)!.includes("linkedin"));
   vi.mocked(profileAssets).mockImplementation(dir => ({ warnings: [], assets: [...files].filter(([path]) => path.startsWith(`${dir}/`) && path.endsWith(".pdf")).map(([path, bytes]) => ({ file: path.slice(dir.length + 1), path, sha256: createHash("sha256").update(bytes).digest("hex") })) }));
   vi.mocked(fs.existsSync).mockImplementation(path => files.has(String(path)));
@@ -41,7 +42,7 @@ test("keeps only a safe base name", () => {
 });
 
 test("creates the profile folder and copies a reference PDF into it atomically", async () => {
-  expect(await uploadProfileFile(body("Resume.PDF", pdf()))).toEqual({ dir: "/profile", result: { file: "Resume.pdf", kind: "pdf", status: "added" } });
+  expect(await uploadProfileFile(body("Resume.PDF", pdf()))).toEqual({ dir: "/profile", result: { file: "Resume.pdf", kind: "pdf", status: "added" }, linkedin: false });
   expect(fs.mkdirSync).toHaveBeenCalledWith("/profile", { recursive: true, mode: 0o700 });
   expect([...files.keys()]).toEqual(["/profile/Resume.pdf"]);
   expect(fs.writeFileSync).toHaveBeenCalledWith(expect.stringMatching(/^\/profile\/\.upload-.+\.tmp$/), pdf(), { mode: 0o600, flag: "wx" });
@@ -65,38 +66,44 @@ test("rejects other types, fake PDFs, empty and oversized files", async () => {
   expect(files.size).toBe(0);
 });
 
-test("validates resume data and saves it as the profile's data file", async () => {
+test("validates resume data and saves it as the profile, without keeping the file", async () => {
   await expect(uploadProfileFile(body("data.json", Buffer.from("{")))).rejects.toThrow("Invalid resume data");
   await expect(uploadProfileFile(body("data.json", Buffer.from('{"work":{}}')))).rejects.toThrow("work must be an array.");
-  const data = Buffer.from('{"skills":["React"]}');
-  expect((await uploadProfileFile(body("mine.json", data))).result).toEqual({ file: "resume-data.json", kind: "data", status: "added" });
-  expect(files.get("/profile/resume-data.json")).toEqual(data);
-  expect((await uploadProfileFile(body("mine.json", data))).result.status).toBe("unchanged");
+  expect(replaceProfile).not.toHaveBeenCalled();
+  expect(await uploadProfileFile(body("mine.json", Buffer.from('{"skills":["ReactJs"]}')))).toEqual({ dir: "/profile", result: { file: "mine.json", kind: "data", status: "added" }, linkedin: false });
+  expect(replaceProfile).toHaveBeenCalledWith({ skills: [{ name: "ReactJs", group: "Outros" }] }, { kind: "data", file: "mine.json" });
+  expect(files.size).toBe(0);
 });
 
 test("a data file replaces the LinkedIn export, or other data, only when confirmed", async () => {
   files.set("/profile/export.pdf", linkedin());
   source = { kind: "linkedin", file: "export.pdf" };
   const data = Buffer.from('{"skills":["Rust"]}');
-  expect((await uploadProfileFile(body("data.json", data))).result).toEqual({ file: "resume-data.json", kind: "data", status: "replace_required", replaces: "export.pdf" });
+  expect((await uploadProfileFile(body("data.json", data))).result).toEqual({ file: "data.json", kind: "data", status: "replace_required", replaces: "export.pdf" });
   expect([...files.keys()]).toEqual(["/profile/export.pdf"]);
+  expect(replaceProfile).not.toHaveBeenCalled();
   expect((await uploadProfileFile(body("data.json", data, true))).result.status).toBe("added");
-  expect([...files.keys()]).toEqual(["/profile/resume-data.json"]);
-  source = { kind: "data", file: "resume-data.json" };
+  // The replaced export leaves the folder, so it is not kept as reference text.
+  expect(files.size).toBe(0);
+  source = { kind: "data", file: "data.json" };
   const next = Buffer.from('{"skills":["Go"]}');
-  expect((await uploadProfileFile(body("data.json", next))).result.status).toBe("replace_required");
-  expect((await uploadProfileFile(body("data.json", next, true))).result.status).toBe("added");
-  expect(files.get("/profile/resume-data.json")).toEqual(next);
+  expect((await uploadProfileFile(body("next.json", next))).result).toEqual({ file: "next.json", kind: "data", status: "replace_required", replaces: "data.json" });
+  expect((await uploadProfileFile(body("next.json", next, true))).result.status).toBe("added");
+  expect(vi.mocked(replaceProfile).mock.calls.map(([, to]) => to.file)).toEqual(["data.json", "next.json"]);
 });
 
 test("a LinkedIn export replaces the current source only when confirmed; a reference PDF never asks", async () => {
-  files.set("/profile/resume-data.json", Buffer.from("{}"));
-  source = { kind: "data", file: "resume-data.json" };
-  expect((await uploadProfileFile(body("cv.pdf", pdf()))).result.status).toBe("added");
-  expect((await uploadProfileFile(body("Profile.pdf", linkedin()))).result).toEqual({ file: "Profile.pdf", kind: "pdf", status: "replace_required", replaces: "resume-data.json" });
-  expect([...files.keys()].sort()).toEqual(["/profile/cv.pdf", "/profile/resume-data.json"]);
-  expect((await uploadProfileFile(body("Profile.pdf", linkedin(), true))).result.status).toBe("added");
+  source = { kind: "data", file: "mine.json" };
+  expect(await uploadProfileFile(body("cv.pdf", pdf()))).toMatchObject({ result: { status: "added" }, linkedin: false });
+  expect((await uploadProfileFile(body("Profile.pdf", linkedin()))).result).toEqual({ file: "Profile.pdf", kind: "pdf", status: "replace_required", replaces: "mine.json" });
+  expect([...files.keys()]).toEqual(["/profile/cv.pdf"]);
+  expect(await uploadProfileFile(body("Profile.pdf", linkedin(), true))).toEqual({ dir: "/profile", result: { file: "Profile.pdf", kind: "pdf", status: "added" }, linkedin: true });
   expect([...files.keys()].sort()).toEqual(["/profile/Profile.pdf", "/profile/cv.pdf"]);
+  // A newer export replaces the older one in the folder too.
+  files.delete("/profile/cv.pdf");
+  source = { kind: "linkedin", file: "Profile.pdf" };
+  expect((await uploadProfileFile(body("Newer.pdf", linkedin("newer"), true))).linkedin).toBe(true);
+  expect([...files.keys()]).toEqual(["/profile/Newer.pdf"]);
 });
 
 test("an unreadable PDF is a reference resume, and the temporary file goes when the rename fails", async () => {

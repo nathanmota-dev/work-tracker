@@ -29,7 +29,7 @@ test('Profile sources: the base resume is generated from the profile, a LinkedIn
   await sheet.getByLabel('Choose profile files').setInputFiles('src/test/fixtures/profile/linkedin-export.pdf')
   const replace = sheet.getByRole('alertdialog', { name: 'Replace profile source' })
   await expect(replace).toBeVisible({ timeout: 30_000 })
-  await expect(sheet.getByRole('region', { name: 'Upload progress' }).getByRole('listitem').filter({ hasText: 'linkedin-export.pdf' })).toContainText('Your profile is built from resume-data.json. Replace it with this file?')
+  await expect(sheet.getByRole('region', { name: 'Upload progress' }).getByRole('listitem').filter({ hasText: 'linkedin-export.pdf' })).toContainText('Your profile was imported from resume-data.json. Replace it with this file?')
   expect(existsSync(join(workspace.profileDir, 'linkedin-export.pdf'))).toBe(false)
   await replace.getByRole('button', { name: 'Replace', exact: true }).click()
   await expect(sheet.getByRole('region', { name: 'Upload progress' }).getByRole('listitem').filter({ hasText: 'linkedin-export.pdf' })).toContainText('Uploaded', { timeout: 30_000 })
@@ -44,7 +44,7 @@ test('Profile sources: the base resume is generated from the profile, a LinkedIn
   const personal = page.getByRole('region', { name: 'Personal details' })
   await expect(personal.getByRole('button', { name: 'Edit Email', exact: true })).toHaveAttribute('title', 'alex@example.com · From LinkedIn')
   await expect(personal.getByRole('button', { name: 'Edit LinkedIn profile', exact: true })).toContainText('https://www.linkedin.com/in/alex-ex/')
-  await expect(page.getByRole('list', { name: 'Skills' })).toContainText('PostgreSQL')
+  await expect(page.getByRole('region', { name: 'Skills' }).getByRole('list', { name: 'Outros skills' })).toContainText('PostgreSQL')
   expect(workspace.query("SELECT key, source FROM answer_autofill ORDER BY key")).toEqual(
     ['city', 'country', 'email', 'first_name', 'full_name', 'languages', 'last_name', 'linkedin_url', 'location', 'summary'].map(key => ({ key, source: 'linkedin' })))
 
@@ -72,9 +72,9 @@ test('Profile sources: the base resume is generated from the profile, a LinkedIn
   await workspace.ready('Application')
   await page.getByRole('button', { name: 'Generate resume', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Approve this version', exact: true })).toBeEnabled({ timeout: 90_000 })
-  const profile = workspace.calls('tailor').at(-1)!.profile as { name: string; skills: string[]; work: { company: string }[]; profileSources: { references: { file: string }[] } }
+  const profile = workspace.calls('tailor').at(-1)!.profile as { name: string; skills: { name: string; group: string }[]; work: { company: string }[]; profileSources: { references: { file: string }[] } }
   expect(profile.name).toBe('Alex Example')
-  expect(profile.skills).toEqual(['TypeScript', 'React', 'PostgreSQL'])
+  expect(profile.skills).toEqual(['TypeScript', 'React', 'PostgreSQL'].map(name => ({ name, group: 'Outros' })))
   expect(profile.work.map(role => role.company)).toEqual(['Northwind Labs', 'Northwind Labs', 'Contoso Analytics', 'Fabrikam Studio'])
   expect(profile.profileSources.references.map(reference => reference.file)).toEqual(['placed-by-hand.pdf'])
 })

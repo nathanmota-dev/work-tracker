@@ -23,6 +23,7 @@ import { handleCompanyResearch } from "../company-research/http.ts";
 import { handleRankings } from "../rankings/http.ts";
 import { handleGates } from "../gates/http.ts";
 import { handleProfileSources } from "../profile/http.ts";
+import { handleProfileResume } from "../profile/resume-http.ts";
 import { VariantService } from "../variants/service.ts";
 import { handleVariants } from "../variants/http.ts";
 import { handleAts } from "../ats/http.ts";
@@ -141,6 +142,7 @@ export async function routeApi(path: string, req: Request, context: Context): Pr
   if (path === "/api/company-research" || path.startsWith("/api/company-research/")) return handleCompanyResearch(path, req, context.broadcast);
   if (path.startsWith("/api/gates/")) return handleGates(path, req, context.broadcast);
   if (path === "/api/profile-sources" || path.startsWith("/api/profile-sources/")) return handleProfileSources(path, req, context.broadcast);
+  if (path.startsWith("/api/profile-resume/")) return handleProfileResume(path, req, context.broadcast);
   if (path.startsWith("/api/onboarding/")) return handleOnboarding(path, req, context.broadcast);
   if (path === "/api/integrations" || path.startsWith("/api/integrations/")) return handleIntegrations(path, req, () => !!context.acp.isRunning || !!context.preparation?.isBusy || chromeLoginOpening(), context.broadcast);
   if (path === "/api/acp/permissions" || path.startsWith("/api/acp/permissions/")) return handlePermissions(path, req, context.acp.permissions);

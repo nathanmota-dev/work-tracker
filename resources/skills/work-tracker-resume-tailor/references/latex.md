@@ -21,7 +21,8 @@ completion date. Do not invent missing accomplishments or metrics.
 The profile at `profilePath` is the candidate's one structured source, built by
 Work Tracker from their resume data file or their LinkedIn "Save to PDF" export,
 in the resume data file's shape. It can contain `profileSources.references`: the
-text of resumes the user already has as PDFs.
+text of resumes the user already has as PDFs. Its `skills` are `{ name, group }`
+entries; the group, such as "Front-End", is how the candidate organizes them.
 
 - Entries with `hidden: true` are left out of the base resume but are real
   history: use them when they prove something the target role needs.
