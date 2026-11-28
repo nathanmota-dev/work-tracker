@@ -36,7 +36,7 @@ export function ProfileSources() {
   const api = useProfileSources()
   const state = api.data
   return <Panel title="Profile sources">
-    <p className="mb-4 text-sm text-muted-foreground">Your profile and base resume come from one file: your resume data (.json) or your LinkedIn PDF (profile → More → Save to PDF). Uploading one replaces the other. Other resume PDFs are kept as reference text for tailored resumes.</p>
+    <p className="mb-4 text-sm text-muted-foreground">Your profile is saved in the app and your base resume is built from it. Import it from your resume data (.json) or your LinkedIn PDF (profile → More → Save to PDF); importing again replaces the whole profile, including your edits. Other resume PDFs are kept as reference text for tailored resumes.</p>
     <LoadState loading={api.loading && !state} error={api.error} retry={api.refresh} />
     {state && <div className="space-y-5">
       <ProfileUpload disabled={false} onUploaded={api.refresh} />

@@ -53,7 +53,7 @@ export function ProfileUpload({ disabled, onUploaded }: { disabled: boolean; onU
     update(item.id, { status: "uploading", message: "" })
     try {
       const { upload: result } = await uploadProfileFile(item.file, replace)
-      if (result.status === "replace_required") update(item.id, { status: "replace", message: `Your profile is built from ${result.replaces || "another file"}. Replace it with this file? The current file is removed and your base resume is rebuilt.` })
+      if (result.status === "replace_required") update(item.id, { status: "replace", message: `Your profile was imported from ${result.replaces || "another file"}. Replace it with this file? Your whole profile is replaced, including the changes you made in Profile, and your base resume is rebuilt.` })
       else { update(item.id, { status: result.status }); onUploaded() }
     } catch (e) { update(item.id, { status: "failed", message: (e as Error).message }) }
   }

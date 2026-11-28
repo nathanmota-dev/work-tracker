@@ -29,7 +29,7 @@ test('Profile sources: the base resume is generated from the profile, a LinkedIn
   await sheet.getByLabel('Choose profile files').setInputFiles('src/test/fixtures/profile/linkedin-export.pdf')
   const replace = sheet.getByRole('alertdialog', { name: 'Replace profile source' })
   await expect(replace).toBeVisible({ timeout: 30_000 })
-  await expect(sheet.getByRole('region', { name: 'Upload progress' }).getByRole('listitem').filter({ hasText: 'linkedin-export.pdf' })).toContainText('Your profile is built from resume-data.json. Replace it with this file?')
+  await expect(sheet.getByRole('region', { name: 'Upload progress' }).getByRole('listitem').filter({ hasText: 'linkedin-export.pdf' })).toContainText('Your profile was imported from resume-data.json. Replace it with this file?')
   expect(existsSync(join(workspace.profileDir, 'linkedin-export.pdf'))).toBe(false)
   await replace.getByRole('button', { name: 'Replace', exact: true }).click()
   await expect(sheet.getByRole('region', { name: 'Upload progress' }).getByRole('listitem').filter({ hasText: 'linkedin-export.pdf' })).toContainText('Uploaded', { timeout: 30_000 })
