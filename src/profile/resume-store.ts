@@ -1,11 +1,9 @@
 import { db, now } from "../db/index.ts";
 import { resumeSkills, type ResumeSkill } from "../preparation/resume-skills.ts";
 import type { StructuredSource } from "./types.ts";
+import { objects, strings, text } from "./values.ts";
 
 type Data = Record<string, unknown>;
-const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
-const strings = (value: unknown) => (Array.isArray(value) ? value.map(text).filter(Boolean) : []);
-const objects = (value: unknown): Data[] => (Array.isArray(value) ? value.filter((item): item is Data => !!item && typeof item === "object" && !Array.isArray(item)) : []);
 const list = (value: string) => JSON.parse(value) as string[];
 const flag = (item: Data) => (item.hidden === true ? 1 : 0);
 

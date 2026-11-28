@@ -2,12 +2,9 @@ import { profileDate } from "./dates.ts";
 import { monthIndex } from "./linkedin/dates.ts";
 import { resumeSkills, skillGroups } from "../preparation/resume-skills.ts";
 import type { ProfileResume, ProjectEntry, ResumeEntry } from "./types.ts";
+import { objects, strings, text } from "./values.ts";
 
 type Data = Record<string, unknown>;
-
-const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
-const strings = (value: unknown) => (Array.isArray(value) ? value.map(text).filter(Boolean) : []);
-const objects = (value: unknown): Data[] => (Array.isArray(value) ? value.filter((item): item is Data => !!item && typeof item === "object") : []);
 const hidden = (item: Data) => ({ ...(Number.isSafeInteger(item.id) && { id: item.id as number }), ...(item.hidden === true && { hidden: true }) });
 
 /** Most recent first: current roles, then by start; entries without dates keep their order at the end. */

@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { ArrowDown, ArrowUp, ChevronDown, Plus, Trash2 } from "lucide-react"
+import { Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { DatePicker } from "@/components/ui/date-picker"
 import { InlineEditorForm, useSave } from "@/components/inline-editor"
@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { ProfileLink, profileMonth } from "@/components/profile-resume"
 import { Field, pickerValue } from "@/components/resume-entry-editor"
-import { cn } from "@/lib/utils"
+import { ExpandableRow } from "@/components/expandable-row"
 import type { ProjectEntry } from "../../../src/profile/types"
 
 const blank = (): ProjectEntry => ({ name: "", description: "", date: "", highlights: [], techStack: [], githubUrl: "", deployUrl: "" })
@@ -47,25 +47,9 @@ function ProjectRow({ project, index, count, open, disabled, onToggle, onChange,
 }) {
   const detail = [project.description, profileMonth(project.date)].filter(Boolean).join(" · ")
   return (
-    <li className="border-b last:border-b-0">
-      <button type="button" aria-expanded={open} onClick={onToggle} className="flex w-full cursor-pointer items-center gap-3 py-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium">{project.name || "New project"}</span>
-          {!open && detail && <span className="block truncate text-xs text-muted-foreground">{detail}</span>}
-        </span>
-        <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} />
-      </button>
-      {open && (
-        <div className="space-y-4 pb-4 animate-in fade-in-0">
-          <ProjectFields project={project} disabled={disabled} onChange={onChange} />
-          <div className="flex items-center gap-1">
-            <Button type="button" size="icon-sm" variant="ghost" aria-label="Move up" disabled={disabled || index === 0} onClick={() => onMove(-1)}><ArrowUp /></Button>
-            <Button type="button" size="icon-sm" variant="ghost" aria-label="Move down" disabled={disabled || index === count - 1} onClick={() => onMove(1)}><ArrowDown /></Button>
-            <Button type="button" size="sm" variant="ghost" className="ml-auto text-destructive hover:text-destructive" disabled={disabled} onClick={onRemove}><Trash2 />Remove project</Button>
-          </div>
-        </div>
-      )}
-    </li>
+    <ExpandableRow heading={project.name || "New project"} detail={detail} index={index} count={count} open={open} disabled={disabled} removeLabel="Remove project" onToggle={onToggle} onMove={onMove} onRemove={onRemove}>
+      <ProjectFields project={project} disabled={disabled} onChange={onChange} />
+    </ExpandableRow>
   )
 }
 
