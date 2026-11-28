@@ -56,13 +56,13 @@ export function ResumeWorkspace({ variant, busy, back }: { variant: ResumeVarian
   useSaveShortcut(save)
   const download = () => { setError(""); void window.desktop?.savePdf(variant.pdf!.id).catch((e: Error) => setError(e.message)) }
   const actions = <>
-    {latex.status === "ready" && <Button disabled={!canSave} onClick={save} title="Save and compile (Ctrl+S)"><Save />{latex.saving ? "Saving…" : "Save"}</Button>}
-    <Button variant="outline" disabled={!variant.pdf} onClick={download}><Download />Download</Button>
+    {latex.status === "ready" && <Button size="icon-sm" variant="outline" disabled={!canSave} onClick={save} aria-label="Save" title={latex.saving ? "Saving…" : "Save and compile (Ctrl+S)"}><Save className={latex.saving ? "animate-pulse" : undefined} /></Button>}
+    <Button size="icon-sm" variant="outline" disabled={!variant.pdf} onClick={download} aria-label="Download" title="Download PDF"><Download /></Button>
   </>
   // From xl up, both halves share the visible height: the editor and the PDF scroll on their own.
-  return <Page title={variant.name} back={back} actions={actions} fill>
+  return <Page title={variant.name} back={back} fill>
     {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
-    <div className="grid gap-4 xl:min-h-0 xl:flex-1 xl:grid-cols-2">
+    <div className="grid gap-4 xl:min-h-0 xl:flex-1 xl:grid-cols-[2fr_3fr]">
       <Tabs defaultValue="code" className="h-[85dvh] min-h-0 gap-3 xl:h-auto">
         <TabsList><TabsTrigger value="code">Code</TabsTrigger><TabsTrigger value="details">Details</TabsTrigger></TabsList>
         <TabsContent value="code" className="min-h-0 flex-1"><ResumeSourceEditor latex={latex} readOnly={locked || latex.saving} /></TabsContent>
@@ -70,8 +70,9 @@ export function ResumeWorkspace({ variant, busy, back }: { variant: ResumeVarian
       </Tabs>
       <div className="flex h-[85dvh] min-h-0 flex-col xl:h-auto">
         {variant.pdf
-          ? <Suspense fallback={<p role="status">Loading PDF viewer…</p>}><PdfViewer title={`${variant.name} PDF`} artifact={variant.pdf} download={false} fill /></Suspense>
-          : <Panel title="PDF"><Empty title="No PDF yet" description="The PDF appears here once the resume is ready." /></Panel>}
+          ? <Suspense fallback={<p role="status">Loading PDF viewer…</p>}><PdfViewer title={`${variant.name} PDF`} artifact={variant.pdf} download={false} actions={actions} fill /></Suspense>
+          
+          : <Panel title="PDF" action={<div className="flex items-center gap-2">{actions}</div>}><Empty title="No PDF yet" description="The PDF appears here once the resume is ready." /></Panel>}
       </div>
     </div>
     <UnsavedChangesGuard dirty={latex.dirty} />

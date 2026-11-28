@@ -5,7 +5,7 @@ import { ResumeDetailPage } from "@/routes/resume-detail"
 import { desktopWith, variant } from "@/test/variants"
 vi.mock("@tanstack/react-router", async original => ({ ...(await original<typeof import("@tanstack/react-router")>()), useSearch: vi.fn(), useBlocker: vi.fn() }))
 vi.mock("@/components/ui/select-control", () => ({ SelectControl: ({ children, ...props }: React.ComponentProps<"select">) => <select {...props}>{children}</select> }))
-vi.mock("@/components/pdf-viewer", () => ({ PdfViewer: ({ title, artifact, download }: { title: string; artifact?: { id: string } | null; download?: boolean }) => <section aria-label={title} data-download={String(download)}>{artifact?.id}</section> }))
+vi.mock("@/components/pdf-viewer", () => ({ PdfViewer: ({ title, artifact, download, leading, actions }: { title: string; artifact?: { id: string } | null; download?: boolean; leading?: React.ReactNode; actions?: React.ReactNode }) => <section aria-label={title} data-download={String(download)}>{leading}{artifact?.id}{actions}</section> }))
 // CodeMirror needs a real layout; a textarea with the same contract stands in for it.
 vi.mock("@/components/latex-code-editor", () => ({
   LatexCodeEditor: ({ label, value, onChange, readOnly, focus }: { label: string; value: string; onChange: (value: string) => void; readOnly?: boolean; focus?: { line: number } }) =>
@@ -28,7 +28,7 @@ beforeEach(() => {
 const editor = (name = "resume.tex") => screen.findByRole("textbox", { name: `LaTeX of ${name}` })
 const blockerOptions = () => vi.mocked(useBlocker).mock.lastCall![0] as unknown as Blocker
 
-it("splits the page into the LaTeX editor and details beside the PDF, with Save and Download on top", async () => {
+it("splits the page into the LaTeX editor and details beside the PDF, with Save and Download in the PDF header", async () => {
   render(<ResumeDetailPage />)
   expect(await screen.findByRole("heading", { level: 1, name: "Full Stack .NET/Angular" })).toBeInTheDocument()
   expect(await editor()).toHaveValue("\\section{Old}")
@@ -36,8 +36,8 @@ it("splits the page into the LaTeX editor and details beside the PDF, with Save 
   const pdf = screen.getByRole("region", { name: "Full Stack .NET/Angular PDF" })
   expect(pdf).toHaveTextContent("pdf-v2")
   expect(pdf).toHaveAttribute("data-download", "false")
-  expect(screen.getByRole("button", { name: "Save" })).toBeDisabled()
-  fireEvent.click(screen.getByRole("button", { name: "Download" }))
+  expect(within(pdf).getByRole("button", { name: "Save" })).toBeDisabled()
+  fireEvent.click(within(pdf).getByRole("button", { name: "Download" }))
   expect(desktop.savePdf).toHaveBeenCalledWith("pdf-v2")
   fireEvent.mouseDown(screen.getByRole("tab", { name: "Details" }), { button: 0 })
   const details = await screen.findByRole("article", { name: "Full Stack .NET/Angular" })
@@ -122,20 +122,25 @@ it("reports a failed load with a retry, and explains a resume without a PDF yet 
   expect(screen.getByRole("link", { name: "Back to Resumes" })).toBeInTheDocument()
 })
 
-it("opens the base resume as the default, with its profile source and read-only LaTeX beside its PDF", async () => {
+it("opens the base resume as the default: its PDF, with the read-only LaTeX shown on demand", async () => {
   vi.mocked(useSearch).mockReturnValue({ id: "base" })
   const base = { config: { projectDir: "/home/resume", mainFile: "resume.tex", dataFile: "", engine: "pdflatex", profileDir: "/home/profile" }, source: { kind: "data", file: "resume-data.json" }, version: "v1", dependencies: [], preview: { id: "pdf-base", kind: "preview", pages: 1, warnings: [] }, warnings: [], busy: false }
   desktopWith({ "resume-sources": base, "resume-sources/latex": { file: "resume.tex", text: "\\documentclass{article}" } })
   const view = render(<ResumeDetailPage />)
   expect(screen.getByRole("heading", { level: 1, name: "Base resume" })).toBeInTheDocument()
   expect(await screen.findByRole("region", { name: "Base resume PDF" })).toHaveTextContent("pdf-base")
-  expect(screen.getByText(/Built from/)).toHaveTextContent("Built from resume-data.json (resume data).")
+  expect(screen.queryByRole("textbox")).toBeNull()
+  fireEvent.click(screen.getByRole("button", { name: "Show LaTeX" }))
   const code = await screen.findByRole("textbox", { name: "resume.tex (read-only)" })
   expect(code).toHaveAttribute("readonly")
   expect(code).toHaveTextContent("\\documentclass{article}")
+  expect(screen.getByRole("button", { name: "Hide LaTeX" })).toHaveAttribute("aria-pressed", "true")
+  fireEvent.click(screen.getByRole("button", { name: "Hide LaTeX" }))
+  expect(screen.queryByRole("textbox")).toBeNull()
   expect(screen.getByRole("link", { name: "Back to Resumes" })).toHaveAttribute("href", "#/resumes")
   view.unmount()
   desktopWith({ "resume-sources": { ...base, source: null, version: null, preview: null } })
   render(<ResumeDetailPage />)
+  fireEvent.click(await screen.findByRole("button", { name: "Show LaTeX" }))
   expect(await screen.findByText("No LaTeX yet")).toBeInTheDocument()
 })

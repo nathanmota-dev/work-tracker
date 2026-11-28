@@ -1,10 +1,13 @@
-import { lazy, Suspense } from "react"
+import { lazy, Suspense, useState } from "react"
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react"
+import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { ResumeSources } from "@/components/resume-sources"
 import { Empty, LoadState, Panel } from "@/components/workspace-ui"
 import { useApi } from "@/lib/api"
 import type { SourcesState } from "@/lib/preparation"
 import { resumeHref } from "@/lib/variants"
+import { cn } from "@/lib/utils"
 const LatexCodeEditor = lazy(() => import("@/components/latex-code-editor").then(module => ({ default: module.LatexCodeEditor })))
 
 /** Id of the base resume in the Resumes routes; saved variants use generated ids. */
@@ -39,22 +42,25 @@ function LatexView() {
   const latex = useApi<{ file: string; text: string }>("resume-sources/latex")
   return <>
     <LoadState {...latex} retry={latex.refresh} />
-    {latex.data && <div className="h-[60dvh] min-h-0">
-      <Suspense fallback={<p role="status">Loading editor…</p>}><LatexCodeEditor label={`${latex.data.file} (read-only)`} value={latex.data.text} onChange={() => {}} readOnly /></Suspense>
-    </div>}
+    {latex.data && <Suspense fallback={<p role="status">Loading editor…</p>}><LatexCodeEditor label={`${latex.data.file} (read-only)`} value={latex.data.text} onChange={() => {}} readOnly /></Suspense>}
   </>
 }
 /** The generated LaTeX, read-only: the profile is what changes it. */
 function BaseLatex() {
   const sources = useApi<SourcesState>("resume-sources")
-  return <Panel title="Generated LaTeX">
-    {sources.data?.source ? <LatexView /> : <Empty title="No LaTeX yet" description="It appears once your profile has resume data or a LinkedIn PDF." />}
-  </Panel>
+  if (sources.data && !sources.data.source) return <Panel title="Generated LaTeX"><Empty title="No LaTeX yet" description="It appears once your profile has resume data or a LinkedIn PDF." /></Panel>
+  return <div className="h-[85dvh] min-h-0 xl:h-auto xl:flex-1"><LatexView /></div>
 }
 
-/** The base resume's page: its status and generated LaTeX on the left, its PDF filling the rest. */
+/**
+ * The base resume's page: its PDF, with the read-only generated LaTeX hidden
+ * until asked for; then it takes 40% on the left and the PDF the other 60%.
+ */
 export function BaseResumeDetail() {
-  return <div className="grid gap-4 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(18rem,32rem)_1fr] [&>*:first-child]:xl:min-h-0 [&>*:first-child]:xl:overflow-y-auto">
-    <ResumeSources friendly fill><BaseLatex /></ResumeSources>
+  const [showCode, setShowCode] = useState(false)
+  const toggle = <Button type="button" size="icon-sm" variant={showCode ? "secondary" : "outline"} aria-pressed={showCode}
+    aria-label={showCode ? "Hide LaTeX" : "Show LaTeX"} title={showCode ? "Hide LaTeX" : "Show LaTeX"} onClick={() => setShowCode(open => !open)}>{showCode ? <PanelLeftClose /> : <PanelLeftOpen />}</Button>
+  return <div className={cn("grid gap-4 xl:min-h-0 xl:flex-1", showCode && "xl:grid-cols-[2fr_3fr]")}>
+    <ResumeSources friendly fill leading={toggle}>{showCode && <BaseLatex />}</ResumeSources>
   </div>
 }

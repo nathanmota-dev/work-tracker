@@ -5,7 +5,7 @@ import { publish, request, useApi } from "@/lib/api"
 import type { SourcesState } from "@/lib/preparation"
 import { deferred } from "@/test/doubles"
 vi.mock("@/lib/api", () => ({ useApi: vi.fn(), request: vi.fn(), publish: vi.fn() }))
-vi.mock("@/components/pdf-viewer", () => ({ PdfViewer: ({ title }: { title: string }) => <h2>{title}</h2> }))
+vi.mock("@/components/pdf-viewer", () => ({ PdfViewer: ({ title, leading, actions }: { title: string; leading?: React.ReactNode; actions?: React.ReactNode }) => <section>{leading}<h2>{title}</h2>{actions}</section> }))
 
 let state: SourcesState
 const refresh = vi.fn(), onPreview = vi.fn()
@@ -37,13 +37,42 @@ it("names the profile file the base resume is built from and updates its PDF", a
 
 it("asks for a profile and missing tools before compiling", () => {
   state = { ...state, source: null, version: null, dependencies: [{ command: "latexmk", available: false }], warnings: ["profile.pdf: No summary."] }
-  render(<ResumeSources friendly />)
+  render(<ResumeSources />)
   expect(screen.getByText(/Upload your resume data/)).toHaveTextContent("Upload your resume data (.json) or your LinkedIn PDF in Profile: your base resume is built from it.")
   expect(screen.getByRole("link", { name: "Profile" })).toHaveAttribute("href", "#/profile")
   expect(screen.getByRole("button", { name: "Update base PDF" })).toBeDisabled()
   expect(screen.getByText(/Install these tools/)).toHaveTextContent("latexmk")
   expect(screen.getByText("profile.pdf: No summary.")).toBeInTheDocument()
   expect(request).not.toHaveBeenCalled()
+})
+
+it("on Base resume, shows only problems beside the PDF and puts its buttons in the PDF header", () => {
+  state = { ...state, source: null, version: null, dependencies: [{ command: "latexmk", available: false }], warnings: ["profile.pdf: No summary."] }
+  const view = render(<ResumeSources friendly leading={<button type="button">Toggle</button>} />)
+  expect(screen.getByText(/Upload your resume data/)).toBeInTheDocument()
+  expect(screen.getByText(/Install these tools/)).toHaveTextContent("latexmk")
+  expect(screen.queryByText("profile.pdf: No summary.")).toBeNull()
+  expect(screen.getByRole("button", { name: "Toggle" })).toBeInTheDocument()
+  expect(screen.getByRole("button", { name: "Update base PDF" })).toBeDisabled()
+  view.unmount()
+  state = { ...state, source: { kind: "data", file: "resume-data.json" }, version: "v1", dependencies: [], preview: artifact }
+  render(<ResumeSources friendly />)
+  expect(screen.queryByText(/Built from/)).toBeNull()
+  expect(screen.getByRole("button", { name: "Update base PDF" })).toBeEnabled()
+})
+
+it("on Base resume, cancels an active compile from the PDF header and reports a failure", async () => {
+  state = { ...state, preview: artifact }
+  const pending = deferred<typeof artifact>()
+  vi.mocked(request).mockReturnValueOnce(pending.promise).mockResolvedValueOnce({ ok: true }).mockRejectedValueOnce(new Error("LaTeX failed"))
+  render(<ResumeSources friendly />)
+  fireEvent.click(screen.getByRole("button", { name: "Update base PDF" }))
+  fireEvent.click(await screen.findByRole("button", { name: "Cancel" }))
+  await waitFor(() => expect(request).toHaveBeenLastCalledWith("application-preparation/cancel", { runId: "preview" }))
+  pending.resolve(artifact)
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull())
+  fireEvent.click(screen.getByRole("button", { name: "Update base PDF" }))
+  expect(await screen.findByRole("alert")).toHaveTextContent("LaTeX failed")
 })
 
 it("shows preview failures and cancels an active preview", async () => {
@@ -65,7 +94,7 @@ it("compiles each profile version once when Base resume is open", async () => {
   expect(screen.getByText("Generated LaTeX panel")).toBeInTheDocument()
   expect(screen.getByRole("heading", { name: "Base resume PDF" })).toBeInTheDocument()
   await waitFor(() => expect(request).toHaveBeenCalledTimes(1))
-  await screen.findByRole("status")
+  await waitFor(() => expect(publish).toHaveBeenCalled())
   vi.mocked(request).mockRejectedValue(new Error("LaTeX failed"))
   view.rerender(<ResumeSources friendly />)
   expect(request).toHaveBeenCalledTimes(1)

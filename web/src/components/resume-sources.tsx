@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
+import { RefreshCw, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { LoadState, Panel } from "@/components/workspace-ui"
 import { PdfViewer } from "@/components/pdf-viewer"
@@ -16,9 +17,9 @@ function SourceLine({ state }: { state: SourcesState }) {
 /**
  * The base resume every tailored resume starts from: generated from the
  * profile, compiled with pdfLaTeX. `friendly` (Resumes → Base resume) also
- * shows `children` under the panel and the PDF beside them, compiling it when missing.
+ * shows `children` beside the PDF, `leading` before the PDF title, and compiles the PDF when missing.
  */
-export function ResumeSources({ onPreview, friendly = false, fill = false, children }: { onPreview?: (artifact: PdfArtifact) => void; friendly?: boolean; fill?: boolean; children?: ReactNode }) {
+export function ResumeSources({ onPreview, friendly = false, fill = false, leading, children }: { onPreview?: (artifact: PdfArtifact) => void; friendly?: boolean; fill?: boolean; leading?: ReactNode; children?: ReactNode }) {
   const api = useApi<SourcesState>("resume-sources")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
@@ -43,19 +44,35 @@ export function ResumeSources({ onPreview, friendly = false, fill = false, child
     compiled.current = version
     void preview()
   })
-  const panel = <Panel title="Base resume">
+  const missing = data?.dependencies.filter(d => !d.available) ?? []
+  const disabled = busy || !!data?.busy || !data?.source || missing.length > 0
+  const cancel = () => void request("application-preparation/cancel", { runId: "preview" }).catch(e => setError(e.message))
+  const dependencyHint = missing.length > 0 && <p className="text-sm text-muted-foreground">Install these tools and make them available on PATH: {missing.map(d => d.command).join(", ")}. The resume also needs the Roboto, titlesec, enumitem and fancyhdr LaTeX packages.</p>
+  const errorLine = error && <p role="alert" className="text-sm text-destructive">{error}</p>
+  if (friendly) {
+    // Only problems are shown beside the PDF: a missing profile, missing tools or a failed compile.
+    const hints = !!errorLine || !!dependencyHint || (!!data && !data.source)
+    const actions = <>
+      {busy && <Button type="button" size="icon-sm" variant="outline" aria-label="Cancel" title="Cancel" onClick={cancel}><X /></Button>}
+      <Button type="button" size="icon-sm" variant="outline" aria-label="Update base PDF" title={busy ? "Compiling…" : "Update base PDF"} disabled={disabled} onClick={() => void preview()}><RefreshCw className={busy ? "animate-spin" : undefined} /></Button>
+    </>
+    return <>
+      {(hints || children) && <div className="flex min-h-0 flex-col gap-4">{hints && <div className="space-y-2">{errorLine}{data && !data.source && <SourceLine state={data} />}{dependencyHint}</div>}{children}</div>}
+      <div className={fill ? "flex h-[85dvh] min-h-0 flex-col xl:h-auto" : undefined}><PdfViewer title="Base resume PDF" artifact={data?.preview ?? shown.current} fill={fill} leading={leading} actions={actions} warnings={false} /></div>
+    </>
+  }
+  return <Panel title="Base resume">
     <LoadState {...api} retry={api.refresh} />
     {data && <div className="space-y-3">
       <SourceLine state={data} />
       <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" disabled={busy || data.busy || !data.source || data.dependencies.some(d => !d.available)} onClick={() => void preview()}>{busy ? "Compiling…" : "Update base PDF"}</Button>
-        {busy && <Button type="button" variant="outline" onClick={() => void request("application-preparation/cancel", { runId: "preview" }).catch(e => setError(e.message))}>Cancel</Button>}
+        <Button type="button" variant="outline" disabled={disabled} onClick={() => void preview()}>{busy ? "Compiling…" : "Update base PDF"}</Button>
+        {busy && <Button type="button" variant="outline" onClick={cancel}>Cancel</Button>}
       </div>
-      {data.dependencies.some(d => !d.available) && <p className="text-sm text-muted-foreground">Install these tools and make them available on PATH: {data.dependencies.filter(d => !d.available).map(d => d.command).join(", ")}. The resume also needs the Roboto, titlesec, enumitem and fancyhdr LaTeX packages.</p>}
+      {dependencyHint}
       {data.warnings.map(warning => <p key={warning} className="text-xs text-muted-foreground">{warning}</p>)}
       {notice && <p role="status" className="text-sm">{notice}</p>}
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {errorLine}
     </div>}
   </Panel>
-  return friendly ? <><div className="space-y-4">{panel}{children}</div><div className={fill ? "flex h-[85dvh] min-h-0 flex-col xl:h-auto" : undefined}><PdfViewer title="Base resume PDF" artifact={data?.preview ?? shown.current} fill={fill} /></div></> : panel
 }

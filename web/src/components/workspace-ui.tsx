@@ -64,17 +64,23 @@ export function Panel({
   title,
   children,
   action,
+  leading,
   fill,
 }: {
   title: string
   children: ReactNode
   action?: ReactNode
+  /** Shown before the title, on the left of the header. */
+  leading?: ReactNode
   fill?: boolean
 }) {
   return (
     <Card className={cn("min-w-0 gap-4 rounded-2xl py-4 shadow-none", fill && "h-full min-h-0")}>
       <div className="flex items-center justify-between gap-3 px-4">
-        <h2 className="text-sm font-medium">{title}</h2>
+        <div className="flex min-w-0 items-center gap-2">
+          {leading}
+          <h2 className="text-sm font-medium">{title}</h2>
+        </div>
         {action}
       </div>
       <CardContent className={cn("min-w-0 px-4", fill && "flex min-h-0 flex-1 flex-col")}>{children}</CardContent>

@@ -14,7 +14,7 @@ const back = <BackButton href="#/resumes" label="Back to Resumes" />
  */
 export function ResumeDetailPage() {
   const { id } = useSearch({ strict: false }) as { id?: string }
-  if (id === BASE_RESUME_ID) return <Page title="Base resume" description="The default resume every tailored resume starts from. It never changes; tailoring creates a new variant." back={back} fill>
+  if (id === BASE_RESUME_ID) return <Page title="Base resume" back={back} fill>
     <BaseResumeDetail />
   </Page>
   return <SavedResumeDetail id={id} />

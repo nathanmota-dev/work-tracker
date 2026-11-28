@@ -69,12 +69,12 @@ it("loads bytes, pages and warnings and bounds navigation", async () => {
   )
   expect(screen.getByText("Review layout")).toBeInTheDocument()
   act(() => pdfMock.document.mock.lastCall?.[0].onLoadSuccess({ numPages: 3 }))
-  expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled()
-  fireEvent.click(screen.getByRole("button", { name: "Next" }))
-  fireEvent.click(screen.getByRole("button", { name: "Next" }))
+  expect(screen.getByRole("button", { name: "Previous page" })).toBeDisabled()
+  fireEvent.click(screen.getByRole("button", { name: "Next page" }))
+  fireEvent.click(screen.getByRole("button", { name: "Next page" }))
   expect(screen.getByText("3 / 3")).toBeInTheDocument()
-  expect(screen.getByRole("button", { name: "Next" })).toBeDisabled()
-  fireEvent.click(screen.getByRole("button", { name: "Previous" }))
+  expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled()
+  fireEvent.click(screen.getByRole("button", { name: "Previous page" }))
   expect(screen.getByText("2 / 3")).toBeInTheDocument()
 })
 it("discards stale reads and resets pages when the artifact changes", async () => {
@@ -135,4 +135,10 @@ it("reports read/load/render/download failures and downloads the selected artifa
   desktop.savePdf.mockRejectedValueOnce(new Error("save failed"))
   fireEvent.click(screen.getByRole("button", { name: "Download Resume" }))
   expect(await screen.findByRole("alert")).toHaveTextContent("save failed")
+})
+it("adds header controls before the title and the download, and can hide the warnings", () => {
+  view({ leading: <button type="button">Toggle</button>, actions: <button type="button">Refresh</button>, warnings: false })
+  const header = screen.getByRole("heading", { name: "Resume" }).closest("div")!.parentElement!
+  expect([...header.querySelectorAll("button")].map(button => button.getAttribute("aria-label") ?? button.textContent)).toEqual(["Toggle", "Refresh", "Download Resume"])
+  expect(screen.queryByText("Review layout")).toBeNull()
 })

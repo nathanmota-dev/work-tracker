@@ -61,9 +61,9 @@ test('Apply: real PDFs, generation/regeneration/history, filling, submission and
   const first = workspace.query('SELECT id FROM application_runs')[0]!.id
   const id = workspace.query('SELECT id FROM applications')[0]!.id
   await expect(panel(page, 'Base resume PDF').locator('.react-pdf__Page__textContent')).toContainText('Base resume.')
-  await panel(page, 'Base resume PDF').getByRole('button', { name: 'Next', exact: true }).click()
+  await panel(page, 'Base resume PDF').getByRole('button', { name: 'Next page', exact: true }).click()
   await expect(panel(page, 'Base resume PDF').locator('.react-pdf__Page__textContent')).toContainText('Second page.')
-  await panel(page, 'Base resume PDF').getByRole('button', { name: 'Previous', exact: true }).click()
+  await panel(page, 'Base resume PDF').getByRole('button', { name: 'Previous page', exact: true }).click()
   const canvas = panel(page, 'Base resume PDF').locator('canvas')
   // PDF.js can hide or replace the canvas while changing page or scale, while
   // ResizeObserver may trigger another render. Wait for two identical visible
