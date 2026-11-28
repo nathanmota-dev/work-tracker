@@ -35,6 +35,7 @@ beforeEach(() => {
         entry({ organization: "Freelance", start: "2019-01", end: "" }),
       ],
       education: [entry({ title: "BSc Information Systems", organization: "State University", start: "2019-08", end: "2025-08" })],
+      projects: [{ id: 3, name: "Tracker", description: "Full-stack app", date: "2026-05", highlights: ["Imports bank data."], techStack: ["Next.js"], githubUrl: "https://github.com/taylor/tracker", deployUrl: "" }],
       skills: [{ name: "Front-End", items: ["React", "Angular"] }, { name: "Back-End", items: ["Go"] }],
     },
   }
@@ -76,7 +77,7 @@ it("reads the profile like a resume: identity, counts, roles, about, timeline an
 
 it("lists what is missing and completes it with an answer or an import", async () => {
   answers = [answer("full_name", "Taylor Example")]
-  sources = { ...sources, about: null, resume: { experience: [], education: [], skills: [] } }
+  sources = { ...sources, about: null, resume: { experience: [], education: [], projects: [], skills: [] } }
   render(<ProfileOverview />)
   const checklist = within(screen.getByRole("region", { name: "What's missing" }))
   expect(checklist.getByText("1 of 11 complete")).toBeInTheDocument()
@@ -178,5 +179,26 @@ it("edits skills by group: a skill typed in another group moves there, and the g
   fireEvent.click(screen.getByRole("button", { name: "Save changes" }))
   await waitFor(() => expect(window.desktop!.request).toHaveBeenCalledWith("profile-resume/skills", { items: [
     { name: "Angular", group: "Front-End" }, { name: "Docker", group: "DevOps" }, { name: "Go", group: "Back-End" }, { name: "React", group: "Back-End" }, { name: "Node.js", group: "Back-End" },
+  ] }))
+})
+
+it("shows the projects and saves them edited, added and removed", async () => {
+  render(<ProfileOverview />)
+  const shown = screen.getByRole("list", { name: "Projects" })
+  expect(shown).toHaveTextContent("Tracker")
+  expect(within(shown).getByText("05/2026")).toBeInTheDocument()
+  expect(within(shown).getByRole("button", { name: "Code" })).toHaveAttribute("title", "https://github.com/taylor/tracker")
+  fireEvent.click(screen.getByRole("button", { name: "Edit projects" }))
+  fireEvent.click(screen.getByRole("button", { name: "Add project" }))
+  fireEvent.change(screen.getByRole("textbox", { name: "Name" }), { target: { value: "Portfolio" } })
+  fireEvent.change(screen.getByRole("textbox", { name: "Deploy link" }), { target: { value: "portfolio.example" } })
+  expect(screen.getByRole("alert")).toHaveTextContent("Links must start with http:// or https://.")
+  expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled()
+  fireEvent.change(screen.getByRole("textbox", { name: "Deploy link" }), { target: { value: "https://portfolio.example" } })
+  fireEvent.change(screen.getByRole("textbox", { name: "Stack" }), { target: { value: "Astro, " } })
+  fireEvent.click(screen.getByRole("button", { name: "Save changes" }))
+  await waitFor(() => expect(window.desktop!.request).toHaveBeenCalledWith("profile-resume/projects", { items: [
+    { name: "Portfolio", description: "", date: "", highlights: [], techStack: ["Astro"], githubUrl: "", deployUrl: "https://portfolio.example" },
+    { id: 3, name: "Tracker", description: "Full-stack app", date: "2026-05", highlights: ["Imports bank data."], techStack: ["Next.js"], githubUrl: "https://github.com/taylor/tracker", deployUrl: "" },
   ] }))
 })

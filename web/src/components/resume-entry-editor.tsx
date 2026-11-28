@@ -17,9 +17,9 @@ const COPY: Record<EntryKind, { title: string; organization: string; add: string
 }
 const blank = (): ResumeEntry => ({ title: "", organization: "", start: "", end: "", location: "", bullets: [], skills: [] })
 /** The picker's `YYYY-MM-DD`; a month-only date opens on the 1st of that month. */
-const pickerValue = (value: string) => (/^\d{4}-\d{2}$/.test(value) ? `${value}-01` : /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : "")
+export const pickerValue = (value: string) => (/^\d{4}-\d{2}$/.test(value) ? `${value}-01` : /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : "")
 
-function Field({ label, children, wide }: { label: string; children: ReactNode; wide?: boolean }) {
+export function Field({ label, children, wide }: { label: string; children: ReactNode; wide?: boolean }) {
   return <label className={cn("grid content-start gap-1.5 text-sm", wide && "sm:col-span-2")}><span className="font-medium">{label}</span>{children}</label>
 }
 

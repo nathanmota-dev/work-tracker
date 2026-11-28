@@ -9,7 +9,7 @@ const refresh = vi.fn()
 let state: ProfileSourcesState
 beforeEach(() => {
   state = {
-    profileDir: "/profile", source: { kind: "data", file: "resume-data.json" }, resume: { experience: [], education: [], skills: [] },
+    profileDir: "/profile", source: { kind: "data", file: "resume-data.json" }, resume: { experience: [], education: [], projects: [], skills: [] },
     assets: [
       { file: "resume-data.json", kind: "data", status: "imported", warnings: [] },
       { file: "linkedin.pdf", kind: "linkedin", status: "imported", warnings: [] },

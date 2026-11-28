@@ -86,12 +86,26 @@ export interface ResumeEntry {
   /** Kept as evidence for tailored resumes but left out of the base resume. */
   hidden?: boolean;
 }
+/** One project as the Profile page shows and edits it; `id` is the saved project an edit updates. */
+export interface ProjectEntry {
+  id?: number;
+  name: string;
+  description: string;
+  date: ProfileDate;
+  highlights: string[];
+  techStack: string[];
+  githubUrl: string;
+  deployUrl: string;
+  /** Kept as evidence for tailored resumes but left out of the base resume. */
+  hidden?: boolean;
+}
 /** Skills under one group, such as "Front-End", in the profile's order. */
 export interface SkillGroup { name: string; items: string[] }
-/** Experience and education of the profile, most recent first, and its skills by group. */
+/** Experience and education of the profile, most recent first, its projects in order and its skills by group. */
 export interface ProfileResume {
   experience: ResumeEntry[];
   education: ResumeEntry[];
+  projects: ProjectEntry[];
   skills: SkillGroup[];
 }
 

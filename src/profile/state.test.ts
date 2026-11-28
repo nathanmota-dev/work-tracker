@@ -23,7 +23,7 @@ test("reads the profile, its details and its experience from the structured sour
     assets: [{ file: "new.pdf", kind: null, status: "pending", warnings: [] }],
     personal: [{ key: "first_name", value: "Alex", source: "linkedin" }, { key: "last_name", value: "Example", source: "linkedin" }, { key: "full_name", value: "Alex Example", source: "linkedin" }, { key: "email", value: "alex@resume.example", source: "resume" }],
     about: { headline: "", summary: "", currentCompany: "Northwind Labs", skills: ["React"], languages: [], certifications: [] },
-    resume: { experience: [{ id: 7, title: "Engineer", organization: "Northwind Labs", start: "2022-12", end: "Present", location: "", bullets: [], skills: [] }], education: [], skills: [] },
+    resume: { experience: [{ id: 7, title: "Engineer", organization: "Northwind Labs", start: "2022-12", end: "Present", location: "", bullets: [], skills: [] }], education: [], projects: [], skills: [] },
   });
   expect(profileEvidence).toHaveBeenCalledWith("/profile");
   expect(readProfileData).toHaveBeenCalledWith({ ids: true });
@@ -31,5 +31,5 @@ test("reads the profile, its details and its experience from the structured sour
 
 test("without a structured source only the reference PDFs fill personal details", () => {
   vi.mocked(profileEvidence).mockReturnValue({ data: { profileSources: { references: [{ file: "cv.pdf", text: "alex@resume.example" }] } }, raw: null, source: null, warnings: [], assets: [] });
-  expect(profileSourcesState(config({}))).toEqual({ profileDir: "/profile", source: null, assets: [], warnings: [], personal: [{ key: "email", value: "alex@resume.example", source: "resume" }], about: null, resume: { experience: [], education: [], skills: [] } });
+  expect(profileSourcesState(config({}))).toEqual({ profileDir: "/profile", source: null, assets: [], warnings: [], personal: [{ key: "email", value: "alex@resume.example", source: "resume" }], about: null, resume: { experience: [], education: [], projects: [], skills: [] } });
 });

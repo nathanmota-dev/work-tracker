@@ -9,6 +9,7 @@ import { InlineAnswers } from "@/components/profile-inline-edit"
 import { MissingSummary, ProfileChecklist, type ProfileCheck } from "@/components/profile-checklist"
 import { ChipListEditor } from "@/components/chip-list-editor"
 import { SkillGroupsEditor, SkillGroupsView, flatten } from "@/components/skill-groups-editor"
+import { ProjectEditor, ProjectList } from "@/components/project-editor"
 import { ResumeEntryEditor } from "@/components/resume-entry-editor"
 import { Chips, EditButton, ProfileLink, ProfileSection, SectionEmpty, Timeline } from "@/components/profile-resume"
 import { initials } from "@/components/opportunity-card"
@@ -43,7 +44,7 @@ function useProfileView() {
   const rows = (answers.data ?? []).filter(row => (row.language ?? "default") === "default")
   const value = (key: string) => profileValue(rows, key).value
   const about = sources.data?.about
-  const resume = sources.data?.resume ?? { experience: [], education: [], skills: [] }
+  const resume = sources.data?.resume ?? { experience: [], education: [], projects: [], skills: [] }
   const name = value("full_name") || [value("first_name"), value("last_name")].filter(Boolean).join(" ")
   const roles = answerEntries(value("desired_role"))
   const summary = value("summary") || about?.summary || ""
@@ -67,7 +68,7 @@ type View = ReturnType<typeof useProfileView>
 /** Which section is open for editing, and how to open, close and save it. */
 type Editing = { section: string | null; open: (section: string) => void; close: () => void; saved: (notice?: string) => void }
 /** A resume section of the profile, saved as a whole list. */
-type ResumeSection = "experience" | "education" | "skills" | "certifications"
+type ResumeSection = "experience" | "education" | "projects" | "skills" | "certifications"
 
 function ProfileHeader({ view, onImport }: { view: View; onImport: () => void }) {
   const { value, name, about } = view
@@ -145,7 +146,7 @@ function sourceNote(rows: Row[]) {
 }
 
 function ProfileBody({ view, editing, importResume }: { view: View; editing: Editing; importResume: () => void }) {
-  const { experience, education, skills } = view.resume
+  const { experience, education, projects, skills } = view.resume
   const skillCount = skills.reduce((total, group) => total + group.items.length, 0)
   const certifications = view.about?.certifications ?? []
   // The section is saved in the profile; the page shows it once the profile is read again.
@@ -173,6 +174,10 @@ function ProfileBody({ view, editing, importResume }: { view: View; editing: Edi
     <ProfileSection id="profile-education" title="Education" count={education.length} action={editAction("education", "Education", editing)}>
       {editing.section === "education" ? <ResumeEntryEditor kind="education" entries={education} onClose={editing.close} onSave={entries => save("education", entries)} />
         : education.length ? <Timeline entries={education} label="Education" limit={4} /> : <SectionEmpty action={importAction}>No education yet.</SectionEmpty>}
+    </ProfileSection>
+    <ProfileSection id="profile-projects" title="Projects" count={projects.length} action={editAction("projects", "Projects", editing)}>
+      {editing.section === "projects" ? <ProjectEditor projects={projects} onClose={editing.close} onSave={items => save("projects", items)} />
+        : projects.length ? <ProjectList projects={projects} /> : <SectionEmpty>Projects that show what you can build.</SectionEmpty>}
     </ProfileSection>
     <ProfileSection id="profile-skills" title="Skills" count={skillCount} action={editAction("skills", "Skills", editing)}>
       {editing.section === "skills" ? <SkillGroupsEditor groups={skills} onClose={editing.close} onSave={groups => save("skills", flatten(groups))} />

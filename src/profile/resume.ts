@@ -1,7 +1,7 @@
 import { profileDate } from "./dates.ts";
 import { monthIndex } from "./linkedin/dates.ts";
 import { resumeSkills, skillGroups } from "../preparation/resume-skills.ts";
-import type { ProfileResume, ResumeEntry } from "./types.ts";
+import type { ProfileResume, ProjectEntry, ResumeEntry } from "./types.ts";
 
 type Data = Record<string, unknown>;
 
@@ -29,12 +29,18 @@ const course = (item: Data): ResumeEntry => ({
   start: profileDate(item.start ?? item.startDate), end: profileDate(item.end ?? item.endDate), location: text(item.location), bullets: [], skills: [], ...hidden(item),
 });
 
-/** The candidate's experience, education and grouped skills as the profile lists them; nothing is written. */
+const project = (item: Data): ProjectEntry => ({
+  name: text(item.name), description: text(item.description), date: text(item.date), highlights: strings(item.highlights), techStack: strings(item.techStack),
+  githubUrl: text(item.githubUrl), deployUrl: text(item.deployUrl), ...hidden(item),
+});
+
+/** The candidate's experience, education, projects and grouped skills as the profile lists them; nothing is written. */
 export function profileResume(data: Data | null): ProfileResume {
   const named = (entry: ResumeEntry) => !!(entry.organization || entry.title);
   return {
     experience: newestFirst(objects(data?.work).map(work).filter(named)),
     education: newestFirst(objects(data?.education).map(course).filter(named)),
+    projects: objects(data?.projects).map(project).filter(item => item.name),
     skills: skillGroups(resumeSkills(data)),
   };
 }
