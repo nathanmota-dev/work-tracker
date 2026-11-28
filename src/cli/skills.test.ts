@@ -8,6 +8,7 @@ import {
   findSkillsSource,
   prepareWorkspace,
 } from "./skills.ts";
+import { writeAgentSettings } from "../acp/agent-settings.ts";
 vi.mock("../paths.ts", () => ({
   ensureHome: vi.fn(),
   paths: {
@@ -16,6 +17,7 @@ vi.mock("../paths.ts", () => ({
     bin: "/private/bin",
   },
 }));
+vi.mock("../acp/agent-settings.ts", () => ({ writeAgentSettings: vi.fn() }));
 vi.mock("../mcp/config.ts", () => ({
   mcpServers: () => [
     {
@@ -56,6 +58,7 @@ test("workspace installs skills and MCP config and safely quotes the CLI path in
   vi.mocked(existsSync).mockReturnValue(true);
   prepareWorkspace();
   expect(ensureHome).toHaveBeenCalledOnce();
+  expect(writeAgentSettings).toHaveBeenCalledWith(expect.objectContaining({ home: "/private", workspace: "/private/workspace", bin: "/private/bin" }));
   for (const agent of [".claude", ".agents", ".opencode"])
     expect(cpSync).toHaveBeenCalledWith(
       "/bundle/skills",

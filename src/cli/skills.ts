@@ -3,6 +3,7 @@ import { homedir } from "node:os";
 import { join, resolve, delimiter } from "node:path";
 import { mcpServers } from "../mcp/config.ts";
 import { ensureHome, paths } from "../paths.ts";
+import { writeAgentSettings } from "../acp/agent-settings.ts";
 
 export function findSkillsSource(): string {
   const roots = process.env.WORK_TRACKER_RESOURCES ? [process.env.WORK_TRACKER_RESOURCES] : [resolve(__dirname, ".."), resolve(__dirname, "../../resources")];
@@ -22,6 +23,7 @@ export function prepareWorkspace(): void {
   for (const agent of [".claude", ".agents", ".opencode"]) {
     copyDir(source, join(paths.workspace, agent, "skills"));
   }
+  writeAgentSettings(paths);
   const servers = Object.fromEntries(mcpServers().map(({ name, ...server }) => [name, server]));
   writeFileSync(join(paths.workspace, ".mcp.json"), JSON.stringify({ mcpServers: servers }, null, 2), { mode: 0o600 });
   const cli = process.env.WORK_TRACKER_CLI ?? resolve(__dirname, "../cli/work-tracker.cjs");
