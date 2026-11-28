@@ -4,6 +4,7 @@ import { isFolder } from "./evidence.ts";
 import { syncProfileAnswers } from "./autofill.ts";
 import { handleProfileSources } from "./http.ts";
 import { importProfileAssets } from "./import.ts";
+import { importLinkedInProfile } from "./migrate.ts";
 import { profileSourcesState } from "./state.ts";
 import type { ProfileSourcesState } from "./types.ts";
 import { uploadProfileFile } from "./upload.ts";
@@ -13,6 +14,7 @@ vi.mock("../preparation/sources.ts", async (original) => ({ ...(await original<t
 vi.mock("./evidence.ts", () => ({ isFolder: vi.fn() }));
 vi.mock("./autofill.ts", () => ({ syncProfileAnswers: vi.fn() }));
 vi.mock("./import.ts", () => ({ importProfileAssets: vi.fn() }));
+vi.mock("./migrate.ts", () => ({ importLinkedInProfile: vi.fn() }));
 vi.mock("./state.ts", () => ({ profileSourcesState: vi.fn() }));
 vi.mock("./upload.ts", () => ({ uploadProfileFile: vi.fn() }));
 vi.mock("./watch.ts", () => ({ importPending: vi.fn(), profileImporting: vi.fn(() => false), syncProfileWatch: vi.fn() }));
@@ -67,7 +69,7 @@ test("a read follows the folder and picks up files waiting for an import", async
 });
 
 test("uploads a file, imports it and announces the profile and the sources", async () => {
-  vi.mocked(uploadProfileFile).mockResolvedValue({ dir: "/profile", result: { file: "cv.pdf", kind: "pdf", status: "added" } });
+  vi.mocked(uploadProfileFile).mockResolvedValue({ dir: "/profile", result: { file: "cv.pdf", kind: "pdf", status: "added" }, linkedin: false });
   const body = { name: "cv.pdf", base64: "JVBERg==" };
   expect(await (await call("/upload", "POST", body)).json()).toEqual({ ...state, upload: { file: "cv.pdf", kind: "pdf", status: "added" } });
   expect(uploadProfileFile).toHaveBeenCalledWith(body);
@@ -75,9 +77,18 @@ test("uploads a file, imports it and announces the profile and the sources", asy
   expect(broadcast).toHaveBeenCalledWith({ type: "changed", table: "resume_sources" });
   expect(broadcast).toHaveBeenCalledWith({ type: "changed", table: "applicant_answers" });
   expect(syncProfileAnswers).toHaveBeenCalledOnce();
+  expect(importLinkedInProfile).not.toHaveBeenCalled();
   vi.mocked(importProfileAssets).mockClear();
-  vi.mocked(uploadProfileFile).mockResolvedValue({ dir: "/profile", result: { file: "resume-data.json", kind: "data", status: "replace_required" } });
+  vi.mocked(uploadProfileFile).mockResolvedValue({ dir: "/profile", result: { file: "mine.json", kind: "data", status: "replace_required" }, linkedin: false });
   expect(((await (await call("/upload", "POST", body)).json()) as { upload: { status: string } }).upload.status).toBe("replace_required");
   expect(importProfileAssets).not.toHaveBeenCalled();
   expect(syncProfileAnswers).toHaveBeenCalledOnce();
+});
+
+test("an uploaded LinkedIn export becomes the profile once it is extracted", async () => {
+  vi.mocked(uploadProfileFile).mockResolvedValue({ dir: "/profile", result: { file: "export.pdf", kind: "pdf", status: "added" }, linkedin: true });
+  await call("/upload", "POST", { name: "export.pdf", base64: "JVBERg==" });
+  expect(importProfileAssets).toHaveBeenCalledWith("/profile");
+  expect(importLinkedInProfile).toHaveBeenCalledWith("/profile", "export.pdf");
+  expect(vi.mocked(importProfileAssets).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(importLinkedInProfile).mock.invocationCallOrder[0]!);
 });

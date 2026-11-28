@@ -59,19 +59,21 @@ test("resume data is validated and replaces the LinkedIn export, or other data, 
   const invalid = await upload("data.json", Buffer.from('{"work":{}}'));
   expect([invalid.status, invalid.body.error]).toEqual([400, "work must be an array."]);
   const first = Buffer.from(JSON.stringify({ work: [{ company: "Northwind Labs", start: "2022-11", end: "Present" }] }));
-  expect((await upload("cv-data.json", first)).body.upload).toEqual({ file: "resume-data.json", kind: "data", status: "replace_required", replaces: "My LinkedIn.pdf" });
-  const dataFile = join(profileDir, "resume-data.json");
-  expect(existsSync(dataFile)).toBe(false);
+  expect((await upload("cv-data.json", first)).body.upload).toEqual({ file: "cv-data.json", kind: "data", status: "replace_required", replaces: "My LinkedIn.pdf" });
+  const { readProfileData } = await import("../../profile/resume-store.ts");
+  expect(readProfileData()).toMatchObject({ name: "Alex Example" });
   const added = await upload("cv-data.json", first, true);
-  expect([added.body.upload.status, added.body.source]).toEqual(["added", { kind: "data", file: "resume-data.json" }]);
-  expect(readdirSync(profileDir)).toEqual(["resume-data.json"]);
+  expect([added.body.upload.status, added.body.source]).toEqual(["added", { kind: "data", file: "cv-data.json" }]);
+  // The replaced export leaves the folder and the data file is saved in the database, not copied.
+  expect(readdirSync(profileDir)).toEqual([]);
+  expect(readProfileData()).toEqual({ contact: {}, work: [{ company: "Northwind Labs", start: "2022-11", end: "Present" }] });
   const second = Buffer.from(JSON.stringify({ skills: ["Go"] }));
-  expect((await upload("other.json", second)).body.upload.status).toBe("replace_required");
-  expect(readFileSync(dataFile)).toEqual(first);
+  expect((await upload("other.json", second)).body.upload).toEqual({ file: "other.json", kind: "data", status: "replace_required", replaces: "cv-data.json" });
+  expect(readProfileData()).toMatchObject({ work: [{ company: "Northwind Labs" }] });
   const replaced = await upload("other.json", second, true);
   expect(replaced.body.upload.status).toBe("added");
-  expect(readFileSync(dataFile)).toEqual(second);
-  expect(files(replaced.body)[0]).toEqual(["resume-data.json", "data", "imported"]);
+  expect(readProfileData()).toEqual({ contact: {}, skills: [{ name: "Go", group: "Outros" }] });
+  expect(files(replaced.body)[0]).toEqual(["other.json", "data", "imported"]);
 });
 
 test("a PDF placed in the folder by hand is imported without any request", async () => {

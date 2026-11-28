@@ -63,7 +63,7 @@ test("generation imports the folder with Poppler and the agent's profile.json is
   expect([finished.status, finished.error]).toEqual(["completed", null]);
   const profile = manifests[0]!.profile as { name: string; summary: string; work: { company: string; title: string; start: string; end: string; location: string; highlights: string[] }[]; profileSources: import("../../profile/types.ts").ProfileSources };
   expect(profile.name).toBe("Alex Example");
-  expect(profile.work.map(role => [role.company, role.title, role.start, role.end, role.location, role.highlights.length])).toEqual([
+  expect(profile.work.map(role => [role.company, role.title, role.start, role.end, role.location ?? "", role.highlights.length])).toEqual([
     ["Northwind Labs", "Senior Software Engineer", "2023-08", "Present", "Lisbon, Portugal", 2],
     ["Northwind Labs", "Software Engineer", "2022-12", "2023-07", "", 1],
     ["Contoso Analytics", "Backend Developer", "2019-06", "2022-11", "Porto, Portugal", 2],
@@ -98,12 +98,15 @@ test("resume data replaces the LinkedIn export only when confirmed, and a frozen
   const frozen = freezeSources("profile-batch", before);
   const data = { name: "Dana Data", work: [{ company: "Northwind Labs", title: "Engineer", start: "2022-11", end: "Present", highlights: ["Built the billing service."] }], skills: ["ReactJs"] };
   const upload = { name: "mine.json", base64: Buffer.from(JSON.stringify(data)).toString("base64") };
-  expect((await call("/api/profile-sources/upload", upload)).upload).toEqual({ file: "resume-data.json", kind: "data", status: "replace_required", replaces: "linkedin-export.pdf" });
+  expect((await call("/api/profile-sources/upload", upload)).upload).toEqual({ file: "mine.json", kind: "data", status: "replace_required", replaces: "linkedin-export.pdf" });
   expect(sources.snapshotSources().version).toBe(before.version);
   const replaced = await call("/api/profile-sources/upload", { ...upload, replace: true });
-  expect([replaced.upload.status, replaced.source]).toEqual(["added", { kind: "data", file: "resume-data.json" }]);
+  expect([replaced.upload.status, replaced.source]).toEqual(["added", { kind: "data", file: "mine.json" }]);
   expect(existsSync(join(profileDir, "linkedin-export.pdf"))).toBe(false);
-  expect(JSON.parse(readFileSync(dataFile, "utf8"))).toEqual(data);
+  // The data file is not kept: its profile is in the database.
+  expect(existsSync(dataFile)).toBe(false);
+  const { readProfileData } = await import("../../profile/resume-store.ts");
+  expect(readProfileData()).toEqual({ ...data, contact: {}, skills: [{ name: "ReactJs", group: "Outros" }] });
   const after = sources.snapshotSources();
   expect(after.version).not.toBe(before.version);
   expect(after.data).toMatchObject({ name: "Dana Data", skills: [{ name: "React", group: "Outros" }], profileSources: { references: [{ file: "backend-resume.pdf" }, { file: "frontend-resume.pdf" }] } });

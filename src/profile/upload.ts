@@ -1,12 +1,12 @@
 import { createHash, randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { basename, extname, join } from "node:path";
 import { paths } from "../paths.ts";
-import { PreparationError, parseResumeData } from "../preparation/resume-data.ts";
+import { PreparationError, readResumeData } from "../preparation/resume-data.ts";
 import { MAX_ASSETS, MAX_ASSET_BYTES, profileAssets } from "./assets.ts";
-import { DATA_FILE, profileEvidence } from "./evidence.ts";
 import { readBbox } from "./linkedin/bbox.ts";
 import { isLinkedInExport } from "./linkedin/detect.ts";
+import { profileSource, replaceProfile } from "./resume-store.ts";
 import type { StructuredSource, UploadResult } from "./types.ts";
 export type { UploadResult } from "./types.ts";
 
@@ -56,54 +56,56 @@ function freeName(dir: string, name: string): string {
   }
 }
 /**
- * The profile has one structured source: a new data file or LinkedIn export
- * replaces the current one, and only after a confirmation (`replace`).
+ * The profile has one source: a new data file or LinkedIn export replaces the
+ * saved profile, with every edit made to it, and only after a confirmation (`replace`).
  */
-function replaces(dir: string, replace: boolean, file: string, kind: UploadResult["kind"]): { result: UploadResult | null; previous: StructuredSource | null } {
-  const previous = profileEvidence(dir).source;
+function replaces(replace: boolean, file: string, kind: UploadResult["kind"]): { result: UploadResult | null; previous: StructuredSource | null } {
+  const previous = profileSource();
   if (previous && !replace) return { result: { file, kind, status: "replace_required", replaces: previous.file }, previous };
   return { result: null, previous };
 }
-const remove = (dir: string, source: StructuredSource | null) => { if (source) rmSync(join(dir, source.file), { force: true }); };
+/** The export a new source replaces leaves the folder, so it does not stay as reference text. */
+const remove = (dir: string, source: StructuredSource | null) => { if (source?.kind === "linkedin") rmSync(join(dir, source.file), { force: true }); };
+type Added = { result: UploadResult; linkedin: boolean };
 
-async function addPdf(dir: string, name: string, bytes: Buffer, replace: boolean): Promise<UploadResult> {
+async function addPdf(dir: string, name: string, bytes: Buffer, replace: boolean): Promise<Added> {
   if (bytes.subarray(0, 5).toString("latin1") !== "%PDF-") throw new PreparationError(`${name} is not a PDF.`);
   const { assets } = profileAssets(dir);
   const same = assets.find(asset => asset.sha256 === sha256(bytes));
-  if (same) return { file: same.file, kind: "pdf", status: "unchanged" };
+  if (same) return { result: { file: same.file, kind: "pdf", status: "unchanged" }, linkedin: false };
   if (assets.length >= MAX_ASSETS) throw new PreparationError(`The profile already has ${MAX_ASSETS} PDFs. Remove one from the profile folder first.`, 409);
   const file = freeName(dir, name.replace(/\.pdf$/i, ".pdf"));
   return staged(dir, bytes, async (temporary, publish) => {
-    const structured = await isLinkedInPdf(temporary);
-    const { result, previous } = structured ? replaces(dir, replace, file, "pdf") : { result: null, previous: null };
-    if (result) return result;
+    const linkedin = await isLinkedInPdf(temporary);
+    const { result, previous } = linkedin ? replaces(replace, file, "pdf") : { result: null, previous: null };
+    if (result) return { result, linkedin: false };
     publish(join(dir, file));
-    remove(dir, previous);
-    return { file, kind: "pdf", status: "added" };
+    if (previous?.file !== file) remove(dir, previous);
+    return { result: { file, kind: "pdf", status: "added" }, linkedin };
   });
 }
-async function addData(dir: string, bytes: Buffer, replace: boolean): Promise<UploadResult> {
-  parseResumeData(bytes.toString("utf8"), ".json");
-  const target = join(dir, DATA_FILE);
-  if (existsSync(target) && readFileSync(target).equals(bytes)) return { file: DATA_FILE, kind: "data", status: "unchanged" };
-  const { result, previous } = replaces(dir, replace, DATA_FILE, "data");
-  if (result) return result;
-  await staged(dir, bytes, async (_temporary, publish) => publish(target));
-  if (previous?.kind === "linkedin") remove(dir, previous);
-  return { file: DATA_FILE, kind: "data", status: "added" };
+/** A resume data file is not kept: its profile is saved in the database. */
+function addData(dir: string, name: string, bytes: Buffer, replace: boolean): Added {
+  const data = readResumeData(bytes.toString("utf8"), ".json");
+  const { result, previous } = replaces(replace, name, "data");
+  if (result) return { result, linkedin: false };
+  replaceProfile(data, { kind: "data", file: name });
+  remove(dir, previous);
+  return { result: { file: name, kind: "data", status: "added" }, linkedin: false };
 }
 
 /**
- * Copy one uploaded PDF or resume data file into the profile folder. The data
- * file and a LinkedIn export are the profile itself, so one replaces the other;
- * other PDFs are added as reference resumes.
+ * Import one uploaded PDF or resume data file. A data file is saved as the
+ * profile; a PDF is copied into the profile folder, and a LinkedIn export
+ * (`linkedin`) becomes the profile once extracted. Either replaces the saved
+ * profile; other PDFs are added as reference resumes.
  */
-export async function uploadProfileFile(body: Record<string, unknown>): Promise<{ dir: string; result: UploadResult }> {
+export async function uploadProfileFile(body: Record<string, unknown>): Promise<{ dir: string } & Added> {
   const name = safeName(body.name);
   const kind = /\.pdf$/i.test(name) ? "pdf" : /\.json$/i.test(name) ? "data" : null;
   if (!kind) throw new PreparationError("Choose a PDF or a .json resume data file.");
   const bytes = decode(body.base64);
   const dir = profileFolder();
   const replace = body.replace === true;
-  return { dir, result: kind === "data" ? await addData(dir, bytes, replace) : await addPdf(dir, name, bytes, replace) };
+  return { dir, ...(kind === "data" ? addData(dir, name, bytes, replace) : await addPdf(dir, name, bytes, replace)) };
 }

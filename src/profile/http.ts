@@ -3,6 +3,7 @@ import { PreparationError, sourcesConfig } from "../preparation/sources.ts";
 import { syncProfileAnswers } from "./autofill.ts";
 import { isFolder } from "./evidence.ts";
 import { importProfileAssets } from "./import.ts";
+import { importLinkedInProfile } from "./migrate.ts";
 import { profileSourcesState } from "./state.ts";
 import type { ProfileSourcesState } from "./types.ts";
 import { uploadProfileFile, type UploadResult } from "./upload.ts";
@@ -26,10 +27,14 @@ async function importAgain(body: Record<string, unknown>): Promise<ProfileSource
   syncProfileAnswers();
   return profileSourcesState(config);
 }
-/** Copy one file into the profile folder and import it before answering. */
+/** Import one file before answering: a LinkedIn export becomes the profile once extracted. */
 async function upload(body: Record<string, unknown>): Promise<ProfileSourcesState & { upload: UploadResult }> {
-  const { dir, result } = await uploadProfileFile(body);
-  if (result.status !== "replace_required") { await importProfileAssets(dir); syncProfileWatch(); syncProfileAnswers(); }
+  const { dir, result, linkedin } = await uploadProfileFile(body);
+  if (result.status !== "replace_required") {
+    await importProfileAssets(dir);
+    if (linkedin) importLinkedInProfile(dir, result.file);
+    syncProfileWatch(); syncProfileAnswers();
+  }
   return { ...profileSourcesState(), upload: result };
 }
 
