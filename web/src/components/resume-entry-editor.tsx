@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { DatePicker } from "@/components/ui/date-picker"
 import { period } from "@/components/profile-resume"
 import { ExpandableRow } from "@/components/expandable-row"
+import { SortableList, keyed, moveItem, type Keyed } from "@/components/sortable-list"
 import { cn } from "@/lib/utils"
 import type { ResumeEntry } from "../../../src/profile/types"
 
@@ -49,7 +50,7 @@ function EntryFields({ kind, entry, disabled, onChange }: { kind: EntryKind; ent
       <Field label="Location" wide><Input value={entry.location} disabled={disabled} placeholder="City, country or Remote" onChange={e => set({ location: e.target.value })} /></Field>
       {kind === "experience" && <>
         <Field label="What you did" wide>
-          <Textarea rows={5} value={entry.bullets.join("\n")} disabled={disabled} placeholder="One achievement per line."
+          <Textarea rows={5} className="field-sizing-content min-h-28" value={entry.bullets.join("\n")} disabled={disabled} placeholder="One achievement per line."
             onChange={e => set({ bullets: e.target.value.split("\n") })} />
         </Field>
         <Field label="Stack" wide>
@@ -67,14 +68,15 @@ const tidy = (entry: ResumeEntry): ResumeEntry => ({
   bullets: entry.bullets.map(item => item.trim()).filter(Boolean), skills: entry.skills.map(item => item.trim()).filter(Boolean),
 })
 
-function EntryRow({ kind, entry, index, count, open, disabled, onToggle, onChange, onMove, onRemove }: {
-  kind: EntryKind; entry: ResumeEntry; index: number; count: number; open: boolean; disabled: boolean
-  onToggle: () => void; onChange: (entry: ResumeEntry) => void; onMove: (offset: -1 | 1) => void; onRemove: () => void
+function EntryRow({ kind, item, index, open, disabled, onToggle, onChange, onRemove }: {
+  kind: EntryKind; item: Keyed<ResumeEntry>; index: number; open: boolean; disabled: boolean
+  onToggle: () => void; onChange: (entry: ResumeEntry) => void; onRemove: () => void
 }) {
+  const entry = item.value
   const heading = entry.title || entry.organization || COPY[kind].untitled
   const detail = [entry.title ? entry.organization : "", period(entry)].filter(Boolean).join(" · ")
   return (
-    <ExpandableRow heading={heading} detail={detail} index={index} count={count} open={open} disabled={disabled} removeLabel={COPY[kind].remove} onToggle={onToggle} onMove={onMove} onRemove={onRemove}>
+    <ExpandableRow id={item.key} heading={heading} detail={detail} index={index} open={open} disabled={disabled} removeLabel={COPY[kind].remove} onToggle={onToggle} onRemove={onRemove}>
       <EntryFields kind={kind} entry={entry} disabled={disabled} onChange={onChange} />
     </ExpandableRow>
   )
@@ -82,35 +84,31 @@ function EntryRow({ kind, entry, index, count, open, disabled, onToggle, onChang
 
 /**
  * Experience or education edited in place, like the resume reads it: each
- * entry opens its fields, entries are added, reordered and removed, and the
- * whole list is saved together.
+ * entry opens its fields, entries are added, dragged into order and removed,
+ * and the whole list is saved together.
  */
 export function ResumeEntryEditor({ kind, entries, onClose, onSave }: {
   kind: EntryKind; entries: ResumeEntry[]; onClose: () => void; onSave: (entries: ResumeEntry[]) => Promise<void> | void
 }) {
-  const [drafts, setDrafts] = useState<ResumeEntry[]>(entries)
+  const [drafts, setDrafts] = useState(() => entries.map(keyed))
   const [open, setOpen] = useState<number | null>(null)
   const { busy, error, run } = useSave()
-  const changed = JSON.stringify(drafts.map(tidy)) !== JSON.stringify(entries.map(tidy))
-  const update = (index: number, entry: ResumeEntry) => setDrafts(list => list.map((item, i) => (i === index ? entry : item)))
-  const move = (index: number, offset: -1 | 1) => {
-    setDrafts(list => { const next = [...list]; [next[index], next[index + offset]] = [next[index + offset]!, next[index]!]; return next })
-    setOpen(index + offset)
-  }
-  const remove = (index: number) => { setDrafts(list => list.filter((_, i) => i !== index)); setOpen(null) }
-  const add = () => { setDrafts(list => [blank(), ...list]); setOpen(0) }
-  const save = () => run(() => onSave(drafts.map(tidy).filter(entry => entry.title || entry.organization)))
+  const values = drafts.map(item => tidy(item.value))
+  const changed = JSON.stringify(values) !== JSON.stringify(entries.map(tidy))
+  const update = (key: number, value: ResumeEntry) => setDrafts(list => list.map(item => (item.key === key ? { key, value } : item)))
+  const add = () => { const item = keyed(blank()); setDrafts(list => [item, ...list]); setOpen(item.key) }
+  const save = () => run(() => onSave(values.filter(entry => entry.title || entry.organization)))
   return (
     <InlineEditorForm busy={busy} error={error} canSave={changed} note="Your next resumes use these changes." className="space-y-2" onSubmit={() => void save()} onClose={onClose}>
-      <p className="text-xs text-muted-foreground">{COPY[kind].hint}</p>
-      <ul aria-label={kind === "experience" ? "Experience entries" : "Education entries"}>
-        {drafts.map((entry, index) => (
-          <EntryRow key={index} kind={kind} entry={entry} index={index} count={drafts.length} open={open === index} disabled={busy}
-            onToggle={() => setOpen(open === index ? null : index)} onChange={next => update(index, next)}
-            onMove={offset => move(index, offset)} onRemove={() => remove(index)} />
+      <p className="-mt-3 text-sm text-muted-foreground">{COPY[kind].hint}</p>
+      <SortableList label={kind === "experience" ? "Experience entries" : "Education entries"} onMove={(from, to) => setDrafts(list => moveItem(list, from, to))}>
+        {drafts.map((item, index) => (
+          <EntryRow key={item.key} kind={kind} item={item} index={index} open={open === item.key} disabled={busy}
+            onToggle={() => setOpen(open === item.key ? null : item.key)} onChange={next => update(item.key, next)}
+            onRemove={() => { setDrafts(list => list.filter(other => other.key !== item.key)); setOpen(null) }} />
         ))}
-      </ul>
-      <Button type="button" size="sm" variant="outline" disabled={busy} onClick={add}><Plus />{COPY[kind].add}</Button>
+      </SortableList>
+      <Button type="button" variant="secondary" disabled={busy} onClick={add}><Plus />{COPY[kind].add}</Button>
     </InlineEditorForm>
   )
 }

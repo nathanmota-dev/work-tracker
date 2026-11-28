@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { ProfileLink, profileMonth } from "@/components/profile-resume"
 import { Field, pickerValue } from "@/components/resume-entry-editor"
 import { ExpandableRow } from "@/components/expandable-row"
+import { SortableList, keyed, moveItem, type Keyed } from "@/components/sortable-list"
 import type { ProjectEntry } from "../../../src/profile/types"
 
 const blank = (): ProjectEntry => ({ name: "", description: "", date: "", highlights: [], techStack: [], githubUrl: "", deployUrl: "" })
@@ -30,7 +31,7 @@ function ProjectFields({ project, disabled, onChange }: { project: ProjectEntry;
       </div>
       <Field label="Description" wide><Input value={project.description} disabled={disabled} placeholder="e.g. Full-stack app" onChange={e => set({ description: e.target.value })} /></Field>
       <Field label="What you built" wide>
-        <Textarea rows={4} value={project.highlights.join("\n")} disabled={disabled} placeholder="One feature or result per line." onChange={e => set({ highlights: e.target.value.split("\n") })} />
+        <Textarea rows={4} className="field-sizing-content min-h-24" value={project.highlights.join("\n")} disabled={disabled} placeholder="One feature or result per line." onChange={e => set({ highlights: e.target.value.split("\n") })} />
       </Field>
       <Field label="Stack" wide>
         <Input value={project.techStack.join(", ")} disabled={disabled} placeholder="React, TypeScript, PostgreSQL" onChange={e => set({ techStack: e.target.value.split(",").map(item => item.trimStart()) })} />
@@ -41,41 +42,39 @@ function ProjectFields({ project, disabled, onChange }: { project: ProjectEntry;
   )
 }
 
-function ProjectRow({ project, index, count, open, disabled, onToggle, onChange, onMove, onRemove }: {
-  project: ProjectEntry; index: number; count: number; open: boolean; disabled: boolean
-  onToggle: () => void; onChange: (project: ProjectEntry) => void; onMove: (offset: -1 | 1) => void; onRemove: () => void
+function ProjectRow({ item, index, open, disabled, onToggle, onChange, onRemove }: {
+  item: Keyed<ProjectEntry>; index: number; open: boolean; disabled: boolean
+  onToggle: () => void; onChange: (project: ProjectEntry) => void; onRemove: () => void
 }) {
+  const project = item.value
   const detail = [project.description, profileMonth(project.date)].filter(Boolean).join(" · ")
   return (
-    <ExpandableRow heading={project.name || "New project"} detail={detail} index={index} count={count} open={open} disabled={disabled} removeLabel="Remove project" onToggle={onToggle} onMove={onMove} onRemove={onRemove}>
+    <ExpandableRow id={item.key} heading={project.name || "New project"} detail={detail} index={index} open={open} disabled={disabled} removeLabel="Remove project" onToggle={onToggle} onRemove={onRemove}>
       <ProjectFields project={project} disabled={disabled} onChange={onChange} />
     </ExpandableRow>
   )
 }
 
-/** The profile's projects edited in place and saved together, in the order shown. */
+/** The profile's projects edited in place, dragged into order and saved together, in the order shown. */
 export function ProjectEditor({ projects, onClose, onSave }: { projects: ProjectEntry[]; onClose: () => void; onSave: (projects: ProjectEntry[]) => Promise<void> | void }) {
-  const [drafts, setDrafts] = useState(projects)
+  const [drafts, setDrafts] = useState(() => projects.map(keyed))
   const [open, setOpen] = useState<number | null>(null)
   const { busy, error, run } = useSave()
-  const kept = drafts.map(tidy).filter(project => project.name)
+  const kept = drafts.map(item => tidy(item.value)).filter(project => project.name)
   const changed = JSON.stringify(kept) !== JSON.stringify(projects.map(tidy))
-  const invalid = drafts.some(project => badLink(project.githubUrl) || badLink(project.deployUrl)) ? "Links must start with http:// or https://." : ""
-  const move = (index: number, offset: -1 | 1) => {
-    setDrafts(list => { const copy = [...list]; [copy[index], copy[index + offset]] = [copy[index + offset]!, copy[index]!]; return copy })
-    setOpen(index + offset)
-  }
+  const invalid = drafts.some(({ value }) => badLink(value.githubUrl) || badLink(value.deployUrl)) ? "Links must start with http:// or https://." : ""
+  const add = () => { const item = keyed(blank()); setDrafts(list => [item, ...list]); setOpen(item.key) }
   return (
     <InlineEditorForm busy={busy} error={error || invalid} canSave={changed && !invalid} note="A project without a name is not saved." className="space-y-2"
       onSubmit={() => void run(() => onSave(kept))} onClose={onClose}>
-      <ul aria-label="Project entries">
-        {drafts.map((project, index) => (
-          <ProjectRow key={index} project={project} index={index} count={drafts.length} open={open === index} disabled={busy}
-            onToggle={() => setOpen(open === index ? null : index)} onChange={next => setDrafts(list => list.map((item, i) => (i === index ? next : item)))}
-            onMove={offset => move(index, offset)} onRemove={() => { setDrafts(list => list.filter((_, i) => i !== index)); setOpen(null) }} />
+      <SortableList label="Project entries" onMove={(from, to) => setDrafts(list => moveItem(list, from, to))}>
+        {drafts.map((item, index) => (
+          <ProjectRow key={item.key} item={item} index={index} open={open === item.key} disabled={busy}
+            onToggle={() => setOpen(open === item.key ? null : item.key)} onChange={value => setDrafts(list => list.map(other => (other.key === item.key ? { key: item.key, value } : other)))}
+            onRemove={() => { setDrafts(list => list.filter(other => other.key !== item.key)); setOpen(null) }} />
         ))}
-      </ul>
-      <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => { setDrafts(list => [blank(), ...list]); setOpen(0) }}><Plus />Add project</Button>
+      </SortableList>
+      <Button type="button" variant="secondary" disabled={busy} onClick={add}><Plus />Add project</Button>
     </InlineEditorForm>
   )
 }

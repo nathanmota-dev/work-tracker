@@ -3,6 +3,7 @@ import { ArrowUpRight, ChevronDown, Pencil } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { openExternal, webUrl } from "@/lib/api"
 import { cn } from "@/lib/utils"
+import { EDIT_CARD } from "@/components/inline-editor"
 import type { ResumeEntry } from "../../../src/profile/types"
 
 /** Brazilian order: `YYYY-MM-DD` as "15/07/2025", `YYYY-MM` as "07/2025"; a year or "Present" as written. */
@@ -16,10 +17,13 @@ export function period(entry: Pick<ResumeEntry, "start" | "end">): string {
   return start && end ? `${start} — ${end}` : start || end
 }
 
-/** A titled block of the profile with its count and an optional action on the right. */
-export function ProfileSection({ title, count, action, children, id }: { title: string; count?: number; action?: ReactNode; children: ReactNode; id?: string }) {
+/**
+ * A titled block of the profile with its count and an optional action on the
+ * right; while `editing`, the block becomes a card holding its title and form.
+ */
+export function ProfileSection({ title, count, action, editing, children, id }: { title: string; count?: number; action?: ReactNode; editing?: boolean; children: ReactNode; id?: string }) {
   return (
-    <section id={id} aria-label={title} className="scroll-mt-6 space-y-4">
+    <section id={id} aria-label={title} className={cn("scroll-mt-6 space-y-4", editing && EDIT_CARD)}>
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-lg font-medium">
           {title}
@@ -40,7 +44,7 @@ export function EditButton({ label, onClick, children = "Edit" }: { label: strin
   )
 }
 
-/** Chips, with "Show all" once there are more than `limit`. */
+/** Chips, with "Show N more" for the ones past `limit`. */
 export function Chips({ items, label, limit = 12 }: { items: string[]; label: string; limit?: number }) {
   const [open, setOpen] = useState(false)
   const shown = open ? items : items.slice(0, limit)
@@ -51,7 +55,7 @@ export function Chips({ items, label, limit = 12 }: { items: string[]; label: st
       </ul>
       {items.length > limit && (
         <button type="button" className="cursor-pointer text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline" onClick={() => setOpen(!open)}>
-          {open ? "Show less" : `Show all (${items.length})`}
+          {open ? "Show less" : `Show ${items.length - limit} more`}
         </button>
       )}
     </div>
@@ -77,7 +81,7 @@ function Bullets({ items }: { items: string[] }) {
   )
 }
 
-/** Roles or courses on a vertical line, most recent first, the first `limit` until "Show all". */
+/** Roles or courses on a vertical line, most recent first, the first `limit` until "Show N more". */
 export function Timeline({ entries, label, limit = 3 }: { entries: ResumeEntry[]; label: string; limit?: number }) {
   const [open, setOpen] = useState(false)
   const shown = open ? entries : entries.slice(0, limit)
@@ -105,7 +109,7 @@ export function Timeline({ entries, label, limit = 3 }: { entries: ResumeEntry[]
       </ol>
       {entries.length > limit && (
         <button type="button" className="cursor-pointer text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline" onClick={() => setOpen(!open)}>
-          {open ? "Show less" : `Show all (${entries.length})`}
+          {open ? "Show less" : `Show ${entries.length - limit} more`}
         </button>
       )}
     </div>

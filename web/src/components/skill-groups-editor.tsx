@@ -1,8 +1,10 @@
 import { useState, type ReactNode } from "react"
-import { ArrowDown, ArrowUp, Plus, Trash2, X } from "lucide-react"
+import { Plus, Trash2, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { InlineEditorForm, useSave } from "@/components/inline-editor"
 import { Input } from "@/components/ui/input"
+import { DragHandle, SortableList, moveItem, useSortableItem } from "@/components/sortable-list"
+import { cn } from "@/lib/utils"
 import type { SkillGroup } from "../../../src/profile/types"
 
 /** The group a skill without one goes to, as the backend names it. */
@@ -22,20 +24,20 @@ function problem(groups: Draft[]): string {
   return repeated ? `There are two groups named ${repeated.name.trim()}.` : ""
 }
 
-function GroupEditor({ group, index, count, busy, onChange, onAdd, onMove, onRemove }: {
-  group: Draft; index: number; count: number; busy: boolean
-  onChange: (group: Draft) => void; onAdd: (names: string[]) => void; onMove: (offset: -1 | 1) => void; onRemove: () => void
+function GroupEditor({ group, index, busy, onChange, onAdd, onRemove }: {
+  group: Draft; index: number; busy: boolean
+  onChange: (group: Draft) => void; onAdd: (names: string[]) => void; onRemove: () => void
 }) {
   const [text, setText] = useState("")
+  const { ref, handleRef, dragging } = useSortableItem(group.key, index, busy)
   const label = group.name.trim() || `group ${index + 1}`
   const pending = text.split(",").map(item => item.trim()).filter(Boolean)
   const add = () => { onAdd(pending); setText("") }
   return (
-    <li className="space-y-3 border-b pb-4 last:border-b-0">
+    <li ref={ref} className={cn("space-y-3 rounded-xl border bg-background p-4 transition-shadow", dragging)}>
       <div className="flex items-center gap-1">
+        <DragHandle handleRef={handleRef} label={label} disabled={busy} className="-ml-1.5" />
         <Input aria-label={`Name of ${label}`} value={group.name} disabled={busy} placeholder="e.g. Front-End" className="h-8 max-w-60 font-medium" onChange={e => onChange({ ...group, name: e.target.value })} />
-        <Button type="button" size="icon-sm" variant="ghost" aria-label={`Move ${label} up`} disabled={busy || index === 0} onClick={() => onMove(-1)}><ArrowUp /></Button>
-        <Button type="button" size="icon-sm" variant="ghost" aria-label={`Move ${label} down`} disabled={busy || index === count - 1} onClick={() => onMove(1)}><ArrowDown /></Button>
         <Button type="button" size="icon-sm" variant="ghost" className="ml-auto text-destructive hover:text-destructive" aria-label={`Remove ${label}`} disabled={busy} onClick={onRemove}><Trash2 /></Button>
       </div>
       {group.items.length > 0 && (
@@ -80,18 +82,17 @@ export function SkillGroupsEditor({ groups, onClose, onSave }: { groups: SkillGr
       return i === index ? { ...group, items: [...kept, ...moved] } : { ...group, items: kept }
     })
   })
-  const move = (index: number, offset: -1 | 1) => setDrafts(list => { const copy = [...list]; [copy[index], copy[index + offset]] = [copy[index + offset]!, copy[index]!]; return copy })
   const save = () => run(() => onSave(drafts.filter(group => group.items.length).map(({ name, items }) => ({ name: name.trim(), items }))))
   return (
     <InlineEditorForm busy={busy} error={error || invalid} canSave={changed && !invalid} note="Type a skill another group has to move it here." onSubmit={() => void save()} onClose={onClose}>
-      <ul aria-label="Skill groups" className="space-y-4">
+      <SortableList label="Skill groups" className="space-y-3" onMove={(from, to) => setDrafts(list => moveItem(list, from, to))}>
         {drafts.map((group, index) => (
-          <GroupEditor key={group.key} group={group} index={index} count={drafts.length} busy={busy}
-            onChange={next => update(index, next)} onAdd={names => add(index, names)} onMove={offset => move(index, offset)}
+          <GroupEditor key={group.key} group={group} index={index} busy={busy}
+            onChange={next => update(index, next)} onAdd={names => add(index, names)}
             onRemove={() => setDrafts(list => list.filter((_, i) => i !== index))} />
         ))}
-      </ul>
-      <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => setDrafts(list => [...list, draft({ name: "", items: [] })])}><Plus />Add group</Button>
+      </SortableList>
+      <Button type="button" variant="secondary" disabled={busy} onClick={() => setDrafts(list => [...list, draft({ name: "", items: [] })])}><Plus />Add group</Button>
     </InlineEditorForm>
   )
 }

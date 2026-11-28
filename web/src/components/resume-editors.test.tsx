@@ -3,6 +3,10 @@ import { describe, expect, it, vi } from "vitest"
 import { ChipListEditor } from "./chip-list-editor"
 import { ResumeEntryEditor } from "./resume-entry-editor"
 import type { ResumeEntry } from "../../../src/profile/types"
+import { dragTo } from "@/test/dnd"
+
+vi.mock("@dnd-kit/react", () => import("@/test/dnd"))
+vi.mock("@dnd-kit/react/sortable", () => import("@/test/dnd"))
 
 vi.mock("@/components/ui/date-picker", () => ({
   DatePicker: ({ value, onChange, ...props }: { value: string; onChange: (value: string) => void; "aria-label"?: string }) =>
@@ -17,7 +21,7 @@ describe("ResumeEntryEditor", () => {
     render(<ResumeEntryEditor kind="experience" entries={[role(), role({ title: "Intern", start: "2023-01", end: "2023-12" })]} onClose={vi.fn()} onSave={onSave} />)
     const save = screen.getByRole("button", { name: "Save changes" })
     expect(save).toBeDisabled()
-    fireEvent.click(screen.getByRole("button", { name: /Developer/ }))
+    fireEvent.click(screen.getByRole("button", { name: /Developer/, expanded: false }))
     expect(screen.getByLabelText("Start")).toHaveValue("2024-01-01")
     expect(screen.getByLabelText("End")).toHaveValue("Present")
     fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Senior Developer" } })
@@ -25,10 +29,12 @@ describe("ResumeEntryEditor", () => {
     fireEvent.change(screen.getByLabelText("Stack"), { target: { value: "React, , AWS" } })
     fireEvent.click(screen.getByLabelText("I currently work here"))
     fireEvent.change(screen.getByLabelText("End"), { target: { value: "2025-06-30" } })
-    fireEvent.click(screen.getByRole("button", { name: "Move down" }))
+    dragTo(0, 0)
+    dragTo(0, 1, true)
+    dragTo(0, 1)
     fireEvent.click(screen.getByRole("button", { name: "Add experience" }))
     fireEvent.change(screen.getByLabelText("Company"), { target: { value: "  New Co " } })
-    fireEvent.click(screen.getByRole("button", { name: /Intern/ }))
+    fireEvent.click(screen.getByRole("button", { name: /Intern/, expanded: false }))
     fireEvent.click(screen.getByRole("button", { name: "Remove experience" }))
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }))
     await waitFor(() => expect(onSave).toHaveBeenCalledWith([
@@ -40,7 +46,7 @@ describe("ResumeEntryEditor", () => {
     const onClose = vi.fn()
     render(<ResumeEntryEditor kind="education" entries={[role({ title: "", organization: "UFU", end: "" })]} onClose={onClose} onSave={() => Promise.reject(new Error("Not saved."))} />)
     const list = screen.getByRole("list", { name: "Education entries" })
-    fireEvent.click(within(list).getByRole("button", { name: /UFU/ }))
+    fireEvent.click(within(list).getByRole("button", { name: /UFU/, expanded: false }))
     expect(screen.queryByLabelText("What you did")).not.toBeInTheDocument()
     fireEvent.click(screen.getByLabelText("In progress"))
     expect(screen.getByLabelText("End")).toHaveValue("In progress")

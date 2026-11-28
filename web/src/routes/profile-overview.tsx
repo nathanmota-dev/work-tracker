@@ -6,6 +6,8 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { LoadState } from "@/components/workspace-ui"
 import { ProfileSources } from "@/components/profile-sources"
 import { InlineAnswers } from "@/components/profile-inline-edit"
+import { EDIT_CARD } from "@/components/inline-editor"
+import { cn } from "@/lib/utils"
 import { MissingSummary, ProfileChecklist, type ProfileCheck } from "@/components/profile-checklist"
 import { ChipListEditor } from "@/components/chip-list-editor"
 import { SkillGroupsEditor, SkillGroupsView, flatten } from "@/components/skill-groups-editor"
@@ -111,9 +113,9 @@ function PersonalDetails({ view, editing }: { view: View; editing: Editing }) {
   return (
     <div className="space-y-5">
       {DETAILS.map(([id, title]) => (
-        <div key={id} id={`profile-${id}`} className="scroll-mt-6">
-          <div className="mb-1 flex items-center justify-between px-2">
-            <h3 className="text-xs font-medium text-muted-foreground">{title}</h3>
+        <div key={id} id={`profile-${id}`} className={cn("scroll-mt-6", editing.section === id && [EDIT_CARD, "-mx-2 space-y-3"])}>
+          <div className={cn("mb-1 flex items-center justify-between", editing.section !== id && "px-2")}>
+            <h3 className={cn("font-medium", editing.section === id ? "text-base" : "text-xs text-muted-foreground")}>{title}</h3>
             {editAction(id, title, editing)}
           </div>
           <Editable id={id} view={view} editing={editing}>
@@ -157,38 +159,38 @@ function ProfileBody({ view, editing, importResume }: { view: View; editing: Edi
   }
   const importAction = <Button size="sm" variant="outline" onClick={importResume}>Import resume</Button>
   return <>
-    <ProfileSection id="profile-roles" title="Roles of interest" count={view.roles.length} action={editAction("roles", "Roles of interest", editing)}>
+    <ProfileSection id="profile-roles" editing={editing.section === "roles"} title="Roles of interest" count={view.roles.length} action={editAction("roles", "Roles of interest", editing)}>
       <Editable id="roles" view={view} editing={editing}>
         {view.roles.length ? <Chips items={view.roles} label="Roles of interest" /> : <SectionEmpty>Add the roles you are looking for.</SectionEmpty>}
       </Editable>
     </ProfileSection>
-    <ProfileSection id="profile-about" title="About" action={editAction("about", "Summary", editing)}>
+    <ProfileSection id="profile-about" editing={editing.section === "about"} title="About" action={editAction("about", "Summary", editing)}>
       <Editable id="about" view={view} editing={editing} defaults={{ summary: view.summary }}>
         {view.summary ? <p className="text-sm leading-relaxed whitespace-pre-line text-muted-foreground">{view.summary}</p> : <SectionEmpty>A few lines about who you are and what you look for.</SectionEmpty>}
       </Editable>
     </ProfileSection>
-    <ProfileSection id="profile-experience" title="Experience" count={experience.length} action={editAction("experience", "Experience", editing)}>
+    <ProfileSection id="profile-experience" editing={editing.section === "experience"} title="Experience" count={experience.length} action={editAction("experience", "Experience", editing)}>
       {editing.section === "experience" ? <ResumeEntryEditor kind="experience" entries={experience} onClose={editing.close} onSave={entries => save("experience", entries)} />
         : experience.length ? <Timeline entries={experience} label="Experience" /> : <SectionEmpty action={importAction}>No experience yet. Add it here or import your LinkedIn PDF or resume data.</SectionEmpty>}
     </ProfileSection>
-    <ProfileSection id="profile-education" title="Education" count={education.length} action={editAction("education", "Education", editing)}>
+    <ProfileSection id="profile-education" editing={editing.section === "education"} title="Education" count={education.length} action={editAction("education", "Education", editing)}>
       {editing.section === "education" ? <ResumeEntryEditor kind="education" entries={education} onClose={editing.close} onSave={entries => save("education", entries)} />
         : education.length ? <Timeline entries={education} label="Education" limit={4} /> : <SectionEmpty action={importAction}>No education yet.</SectionEmpty>}
     </ProfileSection>
-    <ProfileSection id="profile-projects" title="Projects" count={projects.length} action={editAction("projects", "Projects", editing)}>
+    <ProfileSection id="profile-projects" editing={editing.section === "projects"} title="Projects" count={projects.length} action={editAction("projects", "Projects", editing)}>
       {editing.section === "projects" ? <ProjectEditor projects={projects} onClose={editing.close} onSave={items => save("projects", items)} />
         : projects.length ? <ProjectList projects={projects} /> : <SectionEmpty>Projects that show what you can build.</SectionEmpty>}
     </ProfileSection>
-    <ProfileSection id="profile-skills" title="Skills" count={skillCount} action={editAction("skills", "Skills", editing)}>
+    <ProfileSection id="profile-skills" editing={editing.section === "skills"} title="Skills" count={skillCount} action={editAction("skills", "Skills", editing)}>
       {editing.section === "skills" ? <SkillGroupsEditor groups={skills} onClose={editing.close} onSave={groups => save("skills", flatten(groups))} />
         : skillCount ? <SkillGroupsView groups={skills} render={group => <Chips items={group.items} label={`${group.name} skills`} />} /> : <SectionEmpty action={importAction}>No skills yet.</SectionEmpty>}
     </ProfileSection>
-    <ProfileSection id="profile-languages" title="Languages" count={view.languages.length} action={editAction("languages", "Languages", editing)}>
+    <ProfileSection id="profile-languages" editing={editing.section === "languages"} title="Languages" count={view.languages.length} action={editAction("languages", "Languages", editing)}>
       <Editable id="languages" view={view} editing={editing} defaults={{ languages: view.languages.join(", ") }}>
         {view.languages.length ? <Chips items={view.languages} label="Languages" /> : <SectionEmpty>Include your level in each one.</SectionEmpty>}
       </Editable>
     </ProfileSection>
-    <ProfileSection id="profile-certifications" title="Certifications" count={certifications.length} action={editAction("certifications", "Certifications", editing)}>
+    <ProfileSection id="profile-certifications" editing={editing.section === "certifications"} title="Certifications" count={certifications.length} action={editAction("certifications", "Certifications", editing)}>
       {editing.section === "certifications" ? <ChipListEditor items={certifications} label="Certifications" placeholder="e.g. AWS Cloud Practitioner" onClose={editing.close} onSave={items => save("certifications", items)} />
         : certifications.length ? <Chips items={certifications} label="Certifications" /> : <SectionEmpty>Courses and certificates worth showing on a resume.</SectionEmpty>}
     </ProfileSection>

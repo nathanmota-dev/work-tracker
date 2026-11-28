@@ -6,9 +6,12 @@ import { prepareSkill } from "@/lib/agent"
 import { resetProfileSync } from "@/lib/profile-details"
 import { desktopDouble } from "@/test/doubles"
 import type { ProfileSourcesState, ResumeEntry } from "../../../src/profile/types"
+import { dragTo } from "@/test/dnd"
 
 vi.mock("@/lib/api", async (original) => ({ ...(await original<typeof import("@/lib/api")>()), useApi: vi.fn() }))
 vi.mock("@/lib/agent", async (original) => ({ ...(await original<typeof import("@/lib/agent")>()), prepareSkill: vi.fn() }))
+vi.mock("@dnd-kit/react", () => import("@/test/dnd"))
+vi.mock("@dnd-kit/react/sortable", () => import("@/test/dnd"))
 vi.mock("@/components/profile-sources", () => ({ ProfileSources: () => <p>Profile sources panel</p> }))
 
 const entry = (fields: Partial<ResumeEntry>): ResumeEntry => ({ title: "", organization: "", start: "", end: "", location: "", bullets: [], skills: [], ...fields })
@@ -62,7 +65,7 @@ it("reads the profile like a resume: identity, counts, roles, about, timeline an
   expect(within(timeline).getByText("2023 — 2024")).toBeInTheDocument()
   fireEvent.click(within(timeline).getByRole("button", { name: /Read more/ }))
   expect(within(timeline).getByRole("button", { name: /Read less/ })).toBeInTheDocument()
-  fireEvent.click(screen.getByRole("button", { name: "Show all (4)" }))
+  fireEvent.click(screen.getByRole("button", { name: "Show 1 more" }))
   expect(screen.getByText("Freelance")).toBeInTheDocument()
   expect(screen.getByText("01/2019")).toBeInTheDocument()
   const skills = screen.getByRole("region", { name: "Skills" })
@@ -136,7 +139,7 @@ it("saves an edited experience list in the profile, so a removed role does not c
   render(<ProfileOverview />)
   fireEvent.click(screen.getByRole("button", { name: "Edit experience" }))
   const list = screen.getByRole("list", { name: "Experience entries" })
-  fireEvent.click(within(list).getByRole("button", { name: /Assistant/ }))
+  fireEvent.click(within(list).getByRole("button", { name: /Assistant/, expanded: false }))
   fireEvent.click(screen.getByRole("button", { name: "Remove experience" }))
   fireEvent.click(screen.getByRole("button", { name: "Save changes" }))
   await waitFor(() => expect(window.desktop!.request).toHaveBeenCalledWith("profile-resume/experience", expect.anything()))
@@ -175,14 +178,15 @@ it("edits skills by group: a skill typed in another group moves there, and the g
   fireEvent.change(screen.getByRole("textbox", { name: "Name of group 3" }), { target: { value: "back-end" } })
   expect(screen.getByRole("alert")).toHaveTextContent("There are two groups named back-end.")
   fireEvent.change(screen.getByRole("textbox", { name: "Name of back-end" }), { target: { value: "DevOps" } })
-  fireEvent.click(screen.getByRole("button", { name: "Move DevOps up" }))
+  expect(screen.getByRole("button", { name: "Drag to reorder DevOps" })).toBeInTheDocument()
+  dragTo(2, 1)
   fireEvent.click(screen.getByRole("button", { name: "Save changes" }))
   await waitFor(() => expect(window.desktop!.request).toHaveBeenCalledWith("profile-resume/skills", { items: [
     { name: "Angular", group: "Front-End" }, { name: "Docker", group: "DevOps" }, { name: "Go", group: "Back-End" }, { name: "React", group: "Back-End" }, { name: "Node.js", group: "Back-End" },
   ] }))
 })
 
-it("shows the projects and saves them edited, added and removed", async () => {
+it("shows the projects and saves them edited, added, reordered and removed", async () => {
   render(<ProfileOverview />)
   const shown = screen.getByRole("list", { name: "Projects" })
   expect(shown).toHaveTextContent("Tracker")
@@ -196,9 +200,10 @@ it("shows the projects and saves them edited, added and removed", async () => {
   expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled()
   fireEvent.change(screen.getByRole("textbox", { name: "Deploy link" }), { target: { value: "https://portfolio.example" } })
   fireEvent.change(screen.getByRole("textbox", { name: "Stack" }), { target: { value: "Astro, " } })
+  dragTo(0, 1)
   fireEvent.click(screen.getByRole("button", { name: "Save changes" }))
   await waitFor(() => expect(window.desktop!.request).toHaveBeenCalledWith("profile-resume/projects", { items: [
-    { name: "Portfolio", description: "", date: "", highlights: [], techStack: ["Astro"], githubUrl: "", deployUrl: "https://portfolio.example" },
     { id: 3, name: "Tracker", description: "Full-stack app", date: "2026-05", highlights: ["Imports bank data."], techStack: ["Next.js"], githubUrl: "https://github.com/taylor/tracker", deployUrl: "" },
+    { name: "Portfolio", description: "", date: "", highlights: [], techStack: ["Astro"], githubUrl: "", deployUrl: "https://portfolio.example" },
   ] }))
 })
