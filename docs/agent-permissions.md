@@ -28,6 +28,29 @@ applies to tools that do not provide a reliable identity. Revoking a rule in
 Settings restores prompting; session rules are cleared when that ACP session
 ends. Submission confirmation remains a separate action in the application detail.
 
+## Agent-side defaults
+
+Each run prepares the private agent workspace with permission rules, so the
+agent does not ask for routine work (`src/acp/agent-settings.ts`). They are
+merged into `workspace/.claude/settings.json` (Claude Code project settings) and
+`workspace/.opencode/opencode.json` (opencode, through `OPENCODE_CONFIG_DIR`);
+other keys in those files are kept.
+
+Allowed without asking:
+
+- reading and editing files under `WORK_TRACKER_HOME`;
+- running the `work-tracker` CLI, by name or through `WORK_TRACKER_HOME/bin`;
+- every Chrome MCP tool, including clicks and portal form filling;
+- LinkedIn MCP tools that only read (`get_*` and `search_*`, listed in
+  `LINKEDIN_READ_TOOLS`).
+
+Everything else still reaches the banner above: other shell commands, files
+outside the home, and LinkedIn tools that send messages, connect, reply,
+archive or dismiss. opencode starts from `"*": "ask"`, so it also asks for
+these instead of using its permissive defaults. Allowing Chrome tools means the
+portal filler's instruction to stop before Submit is enforced by the skill, not
+by a permission prompt.
+
 ## API for execution consumers
 
 All endpoints require the backend API token, like other workspace endpoints.
