@@ -73,8 +73,9 @@ export interface ProfileAbout {
   certifications: string[];
 }
 
-/** One role or course as the Profile page shows it; `source` tells which files describe it. */
+/** One role or course as the Profile page shows it; `id` is the saved entry an edit updates. */
 export interface ResumeEntry {
+  id?: number;
   title: string;
   organization: string;
   start: ProfileDate;

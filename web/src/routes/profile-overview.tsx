@@ -11,7 +11,7 @@ import { ChipListEditor } from "@/components/chip-list-editor"
 import { ResumeEntryEditor } from "@/components/resume-entry-editor"
 import { Chips, EditButton, ProfileLink, ProfileSection, SectionEmpty, Timeline } from "@/components/profile-resume"
 import { initials } from "@/components/opportunity-card"
-import { useApi, type Row } from "@/lib/api"
+import { request, useApi, type Row } from "@/lib/api"
 import { prepareSkill } from "@/lib/agent"
 import { profileValue, syncProfileOnce, SOURCE_LABELS } from "@/lib/profile-details"
 import { useProfileSources } from "@/lib/profile-sources"
@@ -60,14 +60,16 @@ function useProfileView() {
     { id: "education", label: "Education", hint: "Import your LinkedIn PDF or resume data.", done: resume.education.length > 0 },
     { id: "skills", label: "Skills", hint: "Import your LinkedIn PDF or resume data.", done: !!about?.skills.length },
   ]
-  return { answers, rows, value, about, resume, name, roles, summary, languages, checks }
+  return { answers, rows, value, about, resume, name, roles, summary, languages, checks, refreshSources }
 }
 type View = ReturnType<typeof useProfileView>
 /** Which section is open for editing, and how to open, close and save it. */
 type Editing = { section: string | null; open: (section: string) => void; close: () => void; saved: (notice?: string) => void }
-/** Resume sections changed on this page; they are not written to the resume data yet. */
-type ResumeEdits = Partial<{ experience: ResumeEntry[]; education: ResumeEntry[]; skills: string[]; certifications: string[] }>
+/** Skills changed on this page; they are not saved yet. */
+type ResumeEdits = Partial<{ skills: string[] }>
 const LOCAL_NOTICE = "Changes are shown on this page only; saving them to your resume data is not connected yet."
+/** A resume section of the profile, saved as a whole list. */
+type ResumeSection = "experience" | "education" | "certifications"
 
 function ProfileHeader({ view, onImport }: { view: View; onImport: () => void }) {
   const { value, name, about } = view
@@ -145,11 +147,16 @@ function sourceNote(rows: Row[]) {
 }
 
 function ProfileBody({ view, editing, edits, setEdits, importResume }: { view: View; editing: Editing; edits: ResumeEdits; setEdits: (edits: ResumeEdits) => void; importResume: () => void }) {
-  const experience = edits.experience ?? view.resume.experience
-  const education = edits.education ?? view.resume.education
+  const { experience, education } = view.resume
   const skills = edits.skills ?? view.about?.skills ?? []
-  const certifications = edits.certifications ?? view.about?.certifications ?? []
+  const certifications = view.about?.certifications ?? []
   const keep = (patch: ResumeEdits) => { setEdits({ ...edits, ...patch }); editing.saved(LOCAL_NOTICE) }
+  // The section is saved in the profile; the page shows it once the profile is read again.
+  const save = async (section: ResumeSection, items: ResumeEntry[] | string[]) => {
+    await request(`profile-resume/${section}`, { items })
+    view.refreshSources()
+    editing.saved()
+  }
   const importAction = <Button size="sm" variant="outline" onClick={importResume}>Import resume</Button>
   return <>
     <ProfileSection id="profile-roles" title="Roles of interest" count={view.roles.length} action={editAction("roles", "Roles of interest", editing)}>
@@ -163,11 +170,11 @@ function ProfileBody({ view, editing, edits, setEdits, importResume }: { view: V
       </Editable>
     </ProfileSection>
     <ProfileSection id="profile-experience" title="Experience" count={experience.length} action={editAction("experience", "Experience", editing)}>
-      {editing.section === "experience" ? <ResumeEntryEditor kind="experience" entries={experience} onClose={editing.close} onSave={entries => keep({ experience: entries })} />
+      {editing.section === "experience" ? <ResumeEntryEditor kind="experience" entries={experience} onClose={editing.close} onSave={entries => save("experience", entries)} />
         : experience.length ? <Timeline entries={experience} label="Experience" /> : <SectionEmpty action={importAction}>No experience yet. Add it here or import your LinkedIn PDF or resume data.</SectionEmpty>}
     </ProfileSection>
     <ProfileSection id="profile-education" title="Education" count={education.length} action={editAction("education", "Education", editing)}>
-      {editing.section === "education" ? <ResumeEntryEditor kind="education" entries={education} onClose={editing.close} onSave={entries => keep({ education: entries })} />
+      {editing.section === "education" ? <ResumeEntryEditor kind="education" entries={education} onClose={editing.close} onSave={entries => save("education", entries)} />
         : education.length ? <Timeline entries={education} label="Education" limit={4} /> : <SectionEmpty action={importAction}>No education yet.</SectionEmpty>}
     </ProfileSection>
     <ProfileSection id="profile-skills" title="Skills" count={skills.length} action={editAction("skills", "Skills", editing)}>
@@ -180,7 +187,7 @@ function ProfileBody({ view, editing, edits, setEdits, importResume }: { view: V
       </Editable>
     </ProfileSection>
     <ProfileSection id="profile-certifications" title="Certifications" count={certifications.length} action={editAction("certifications", "Certifications", editing)}>
-      {editing.section === "certifications" ? <ChipListEditor items={certifications} label="Certifications" placeholder="e.g. AWS Cloud Practitioner" onClose={editing.close} onSave={items => keep({ certifications: items })} />
+      {editing.section === "certifications" ? <ChipListEditor items={certifications} label="Certifications" placeholder="e.g. AWS Cloud Practitioner" onClose={editing.close} onSave={items => save("certifications", items)} />
         : certifications.length ? <Chips items={certifications} label="Certifications" /> : <SectionEmpty>Courses and certificates worth showing on a resume.</SectionEmpty>}
     </ProfileSection>
   </>

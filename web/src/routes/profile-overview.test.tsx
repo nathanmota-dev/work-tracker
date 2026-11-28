@@ -126,3 +126,31 @@ it("keeps a section open with the error when saving fails", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent("Could not save")
   expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled()
 })
+
+it("saves an edited experience list in the profile, so a removed role does not come back", async () => {
+  render(<ProfileOverview />)
+  fireEvent.click(screen.getByRole("button", { name: "Edit experience" }))
+  const list = screen.getByRole("list", { name: "Experience entries" })
+  fireEvent.click(within(list).getByRole("button", { name: /Assistant/ }))
+  fireEvent.click(screen.getByRole("button", { name: "Remove experience" }))
+  fireEvent.click(screen.getByRole("button", { name: "Save changes" }))
+  await waitFor(() => expect(window.desktop!.request).toHaveBeenCalledWith("profile-resume/experience", expect.anything()))
+  const { items } = vi.mocked(window.desktop!.request).mock.calls.find(([path]) => path === "profile-resume/experience")![1] as { items: ResumeEntry[] }
+  expect(items.map(item => item.organization)).toEqual(["Northwind", "Contoso", "Freelance"])
+  await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Profile saved."))
+  expect(refresh).toHaveBeenCalled()
+  expect(screen.queryByText(/not connected yet/)).not.toBeInTheDocument()
+})
+
+it("keeps the editor open with the error when the profile cannot be saved", async () => {
+  vi.mocked(window.desktop!.request).mockImplementation(async (path: string) => {
+    if (path === "profile-resume/certifications") throw new Error("Import your resume data or LinkedIn PDF before editing your profile.")
+    return null
+  })
+  render(<ProfileOverview />)
+  fireEvent.click(screen.getByRole("button", { name: "Edit certifications" }))
+  fireEvent.click(screen.getByRole("button", { name: "Remove AWS Cloud Practitioner" }))
+  fireEvent.click(screen.getByRole("button", { name: "Save changes" }))
+  expect(await screen.findByRole("alert")).toHaveTextContent("Import your resume data or LinkedIn PDF before editing your profile.")
+  expect(screen.getByRole("button", { name: "Save changes" })).toBeInTheDocument()
+})
