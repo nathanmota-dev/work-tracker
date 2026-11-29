@@ -81,6 +81,13 @@ Tamanho e duplicação analisam apenas o código de produção da camada (`src` 
 gerado. O escopo de cobertura e as exclusões documentadas do backend ficam em
 `scripts/ci/layers.json`, lido tanto pelos configs do Vitest quanto pelo gate.
 
+O código de terceiros copiado por um registry do shadcn (hoje a CalendarCN) fica
+listado em `frontend.vendored`, caminho por caminho, relativo a `web/`. Esses
+arquivos continuam no typecheck e no build, mas ficam fora da cobertura, do
+ESLint, do JSCPD e dos limites de tamanho. Ao atualizar a lib com o CLI, compare
+a lista de arquivos criados (`npx shadcn@latest add @calendarcn/calendar --dry-run`)
+com `vendored` e mantenha as duas iguais. Arquivos nossos nunca entram nessa lista.
+
 No CI, a baseline vem do commit-base do PR (`scripts/quality-baseline.json`).
 Assim, alterar a baseline no próprio branch não enfraquece a comparação. Enquanto
 a `main` não tiver baseline, o gate usa a versão do branch como bootstrap, mas

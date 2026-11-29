@@ -567,6 +567,7 @@ module.exports = {
   DEFAULT_POLICY,
   aggregateCoverage,
   buildBaseline,
+  collectSizes,
   compareLayer,
   countPhysicalLines,
   duplicationRatioIsHigher,
