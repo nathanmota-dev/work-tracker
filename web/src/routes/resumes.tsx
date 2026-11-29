@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { LoadState, Page } from "@/components/workspace-ui"
 import { ResumeTile, type ResumeTileAction } from "@/components/resume-tile"
 import { BaseResumeTile } from "@/components/base-resume"
@@ -17,17 +18,48 @@ function NewResumeTile({ first, disabled, onClick }: { first: boolean; disabled:
   </button>
 }
 
+/** Confirms deleting a saved resume for good; archiving only hides it. */
+function DeleteResumeDialog({ variant, onClose, onDeleted }: { variant: ResumeVariant | undefined; onClose: () => void; onDeleted: () => void }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState("")
+  async function remove(target: ResumeVariant) {
+    setBusy(true); setError("")
+    try { await variantAction("delete", { id: target.id }); onDeleted() }
+    catch (e) { setError((e as Error).message) }
+    finally { setBusy(false) }
+  }
+  const close = () => { setError(""); onClose() }
+  return <Dialog open={!!variant} onOpenChange={open => { if (!open && !busy) close() }}>
+    <DialogContent showCloseButton={!busy}>
+      <DialogHeader>
+        <DialogTitle>Delete {variant?.name}?</DialogTitle>
+        <DialogDescription>
+          This permanently removes the saved resume with its PDFs and LaTeX files. Applications that used it keep their own copy.
+          Archive it instead to hide it without deleting anything.
+        </DialogDescription>
+      </DialogHeader>
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      <div className="flex justify-end gap-2">
+        <Button variant="outline" disabled={busy} onClick={close}>Cancel</Button>
+        <Button variant="destructive" disabled={busy} onClick={() => variant && void remove(variant)}>{busy ? "Deleting…" : "Delete resume"}</Button>
+      </div>
+    </DialogContent>
+  </Dialog>
+}
+
 /** Saved resumes: generated per role and stacks, imported, or saved when a tailored resume is approved in Apply. */
 export function ResumesPage() {
   const variants = useVariants()
   const [form, setForm] = useState<VariantFormMode>()
   const [editing, setEditing] = useState<ResumeVariant>()
+  const [deleting, setDeleting] = useState<ResumeVariant>()
   const [error, setError] = useState("")
   const list = Array.isArray(variants.data) ? variants.data : []
   const busy = list.some(variant => variant.status === "generating")
   function act(action: ResumeTileAction, variant: ResumeVariant) {
     setError("")
     if (action === "edit") return setEditing(variant)
+    if (action === "delete") return setDeleting(variant)
     variantAction("archive", { id: variant.id }).then(variants.refresh, (e: Error) => setError(e.message))
   }
   return <Page title="Resumes" description="Your base resume and the resumes tailored from it for a role and stack, reused for every job that matches. Approving a tailored resume in Apply saves it here too." actions={<>
@@ -43,6 +75,7 @@ export function ResumesPage() {
       {variants.data && <li className="flex"><NewResumeTile first={!list.length} disabled={busy} onClick={() => setForm("generate")} /></li>}
     </ul>
     {form && <ResumeVariantForm mode={form} onClose={() => { setForm(undefined); variants.refresh() }} />}
+    <DeleteResumeDialog variant={deleting} onClose={() => setDeleting(undefined)} onDeleted={() => { setDeleting(undefined); variants.refresh() }} />
     {editing && <ResumeVariantForm mode="edit" variant={editing} onClose={() => { setEditing(undefined); variants.refresh() }} />}
   </Page>
 }

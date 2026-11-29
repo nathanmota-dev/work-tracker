@@ -90,3 +90,34 @@ it("reports a failed archive", async () => {
   fireEvent.click(await screen.findByRole("menuitem", { name: "Archive" }))
   expect(await screen.findByRole("alert")).toHaveTextContent("Cancel this generation before archiving it.")
 })
+
+it("deletes a saved resume from its tile menu after confirming, and keeps it on cancel or failure", async () => {
+  variants = [variant()]
+  let fail = true
+  desktop.request.mockImplementation(async (path: string) => {
+    if (path === "resume-variants/delete") {
+      if (fail) throw new Error("Cancel this generation before deleting it.")
+      variants = []
+      return { ok: true }
+    }
+    return structuredClone(variants)
+  })
+  render(<ResumesPage />)
+  const open = async () => {
+    fireEvent.pointerDown(await screen.findByRole("button", { name: "More actions for Back-End · C#, .NET" }), { button: 0, ctrlKey: false })
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Delete" }))
+    return screen.findByRole("dialog", { name: "Delete Back-End · C#, .NET?" })
+  }
+  fireEvent.click(within(await open()).getByRole("button", { name: "Cancel" }))
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+  expect(desktop.request).not.toHaveBeenCalledWith("resume-variants/delete", expect.anything())
+  const dialog = await open()
+  expect(dialog).toHaveTextContent("Applications that used it keep their own copy.")
+  fireEvent.click(within(dialog).getByRole("button", { name: "Delete resume" }))
+  expect(await within(dialog).findByRole("alert")).toHaveTextContent("Cancel this generation before deleting it.")
+  fail = false
+  fireEvent.click(within(dialog).getByRole("button", { name: "Delete resume" }))
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+  expect(desktop.request).toHaveBeenCalledWith("resume-variants/delete", { id: "v1" })
+  await waitFor(() => expect(screen.queryByRole("link", { name: "Back-End · C#, .NET" })).not.toBeInTheDocument())
+})

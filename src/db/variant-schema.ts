@@ -3,6 +3,9 @@
  * imported as ready PDFs, and reused across applications. A document version
  * made from a variant records it in `document_versions.variant_id`. Kept apart
  * so `schema.ts` stays within the file-size limit; see src/variants/.
+ *
+ * `deleted_saved_resumes` (schema v26): approved tailored versions whose saved
+ * resume the candidate deleted, so starting the app does not save them again.
  */
 export const VARIANT_SCHEMA_SQL = /* sql */ `
 CREATE TABLE IF NOT EXISTS resume_variants (
@@ -28,6 +31,10 @@ CREATE TABLE IF NOT EXISTS resume_variants (
   updated_at      TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_resume_variants_role ON resume_variants(archived_at, role);
+CREATE TABLE IF NOT EXISTS deleted_saved_resumes (
+  document_version_id TEXT PRIMARY KEY REFERENCES document_versions(id),
+  deleted_at          TEXT NOT NULL
+);
 `;
 
 /**

@@ -6,14 +6,15 @@ import { deferred } from "../test/doubles.ts";
 import { snapshotSources, type SourcesSnapshot } from "../preparation/sources.ts";
 import { ExecutionSlot } from "../preparation/executor.ts";
 import { generateVariant, type GenerationHooks } from "./generate.ts";
-import { insertTailoredVariant, updateVariant } from "./store.ts";
-import { readVariantLatex, saveVariantLatex } from "./source.ts";
+import { deleteVariant, insertTailoredVariant, updateVariant } from "./store.ts";
+import { isSavingVariantLatex, readVariantLatex, saveVariantLatex } from "./source.ts";
 import { currentSourceVersion, VariantService } from "./service.ts";
 
 vi.mock("../db/index.ts", () => ({ db: vi.fn(), now: () => "2026-11-24T12:00:00.000Z" }));
 vi.mock("../preparation/sources.ts", async original => ({ ...(await original<typeof import("../preparation/sources.ts")>()), snapshotSources: vi.fn() }));
 vi.mock("./generate.ts", () => ({ generateVariant: vi.fn() }));
-vi.mock("./source.ts", () => ({ readVariantLatex: vi.fn(), saveVariantLatex: vi.fn() }));
+vi.mock("./source.ts", () => ({ readVariantLatex: vi.fn(), saveVariantLatex: vi.fn(), isSavingVariantLatex: vi.fn(() => false) }));
+vi.mock("./store.ts", async original => ({ ...(await original<typeof import("./store.ts")>()), deleteVariant: vi.fn() }));
 
 let d: Database;
 let listener: (event: Record<string, unknown>) => void;
@@ -110,6 +111,25 @@ test("edits, archives and lists variants; a restart interrupts generations", asy
   expect(service.archive({ id: variant.id }).archivedAt).toBeTruthy();
   expect(service.list()).toEqual([]);
   expect(service.list({ includeArchived: true })).toHaveLength(1);
+  service.close();
+});
+
+test("deletes a saved resume only when no generation or LaTeX save is running", async () => {
+  vi.mocked(generateVariant).mockResolvedValue(true);
+  const variant = service.generate(input);
+  await idle();
+  expect(() => service.delete({ id: "123e4567-e89b-12d3-a456-426614174009" })).toThrow("Saved resume not found.");
+  updateVariant(variant.id, { status: "generating" });
+  expect(() => service.delete({ id: variant.id })).toThrow("Cancel this generation");
+  updateVariant(variant.id, { status: "ready" });
+  vi.mocked(isSavingVariantLatex).mockReturnValueOnce(true);
+  expect(() => service.delete({ id: variant.id })).toThrow("finish saving");
+  expect(deleteVariant).not.toHaveBeenCalled();
+  broadcast.mockClear();
+  expect(service.delete({ id: variant.id })).toEqual({ ok: true });
+  expect(deleteVariant).toHaveBeenCalledWith(variant.id);
+  expect(broadcast).toHaveBeenCalledWith({ type: "changed", table: "resume_variants", variantId: variant.id });
+  expect(broadcast).toHaveBeenCalledWith({ type: "changed", table: "activity_log" });
   service.close();
 });
 

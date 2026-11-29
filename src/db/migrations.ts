@@ -95,6 +95,8 @@ export const MIGRATIONS: readonly Migration[] = [
   { version: 24, name: "onboarding setup", up: ensureCurrentSchema },
   // Additive: the profile tables start empty; the app moves the profile folder's resume data into them when it starts.
   { version: 25, name: "profile resume", up: ensureCurrentSchema },
+  // Additive: no saved resume has been deleted yet.
+  { version: 26, name: "deleted saved resumes", up: ensureCurrentSchema },
 ];
 
 /** Keeps pre-triage jobs in the shortlist; very old workspaces may lack `scouted_at`. */

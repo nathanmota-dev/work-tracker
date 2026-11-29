@@ -1,4 +1,7 @@
+import { rmSync } from "node:fs";
+import { join, sep } from "node:path";
 import { db, now } from "../db/index.ts";
+import { paths } from "../paths.ts";
 import { PreparationError } from "../preparation/sources.ts";
 import type { PdfArtifact } from "../preparation/types.ts";
 import type { ResumeVariant, VariantInput, VariantManifest, VariantProfile, VariantSource } from "./types.ts";
@@ -90,6 +93,28 @@ export function updateVariant(id: string, fields: VariantChange): void {
 /** Archiving keeps the row and its PDFs: documents that used them still point there. */
 export function archiveVariant(id: string): void {
   db().query("UPDATE resume_variants SET archived_at = COALESCE(archived_at, ?), updated_at = ? WHERE id = ?").run(now(), now(), id);
+}
+
+/**
+ * Delete a saved resume for good: its row, its LaTeX project and every PDF in
+ * its folder. Documents of applications that used it keep their own copy of
+ * the PDF and only lose the link. A resume saved from an application is
+ * remembered as deleted, so starting the app does not save it again.
+ */
+export function deleteVariant(id: string): void {
+  const d = db();
+  const row = d.query("SELECT name, document_version_id FROM resume_variants WHERE id = ?").get(id) as { name: string; document_version_id: string | null } | undefined;
+  if (!row) throw new PreparationError("Saved resume not found.", 404);
+  const folder = join(paths.artifacts, "variants", id);
+  d.transaction(() => {
+    d.query("DELETE FROM ats_scores WHERE document_key = ?").run(`variant:${id}`);
+    d.query("UPDATE document_versions SET variant_id = NULL WHERE variant_id = ?").run(id);
+    if (row.document_version_id) d.query("INSERT OR IGNORE INTO deleted_saved_resumes (document_version_id, deleted_at) VALUES (?, ?)").run(row.document_version_id, now());
+    d.query("DELETE FROM resume_variants WHERE id = ?").run(id);
+    d.query("DELETE FROM pdf_artifacts WHERE kind = 'variant' AND substr(path, 1, ?) = ?").run(folder.length + 1, folder + sep);
+    d.query("INSERT INTO activity_log (kind, skill, summary) VALUES ('resume', 'saved-resume', ?)").run(`Deleted saved resume ${row.name}`);
+  })();
+  rmSync(folder, { recursive: true, force: true });
 }
 
 export const VARIANT_CLOSED_MESSAGE = "The app closed during this generation. Regenerate the resume to try again.";

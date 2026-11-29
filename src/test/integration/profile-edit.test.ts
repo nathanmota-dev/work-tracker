@@ -58,6 +58,21 @@ test("experiences removed in Profile stay removed from the profile and the base 
   expect(tex).not.toContain("Older Shop");
 });
 
+test("experience, education and projects keep the order they were saved in, not their dates", async () => {
+  const { profileSourcesState } = await import("../../profile/state.ts");
+  const roles = profileSourcesState().resume.experience;
+  const reordered = [roles[1]!, roles[0]!];
+  expect((await post("/api/profile-resume/experience", { items: reordered })).body.resume.experience.map(role => role.organization)).toEqual(["Contoso", "Northwind Labs"]);
+  expect((await post("/api/profile-resume/education", { items: [{ title: "BSc", organization: "Old School", start: "2015", end: "2018" }, { title: "MSc", organization: "New School", start: "2020", end: "Present" }] })).status).toBe(200);
+  expect((await post("/api/profile-resume/projects", { items: [{ name: "Old Tool", date: "2019-01" }, { name: "New Tool", date: "2026-01" }] })).status).toBe(200);
+  // Reading the profile again, as the page does when it opens, shows the saved order.
+  const { resume } = profileSourcesState();
+  expect(resume.experience.map(role => role.organization)).toEqual(["Contoso", "Northwind Labs"]);
+  expect(resume.education.map(course => course.organization)).toEqual(["Old School", "New School"]);
+  expect(resume.projects.map(item => item.name)).toEqual(["Old Tool", "New Tool"]);
+  await post("/api/profile-resume/experience", { items: [reordered[1], reordered[0]] });
+});
+
 test("skills edited by group are what the base resume lists under each group", async () => {
   expect((await post("/api/profile-resume/skills", { items: [{ name: "Go", group: "Back-End" }, { name: "React", group: "Front-End" }, { name: "Node.js", group: "Back-End" }] })).status).toBe(200);
   const { baseResumeLatex } = await import("../../resume/base.ts");

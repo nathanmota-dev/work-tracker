@@ -102,6 +102,8 @@ export function latexErrors(log: string): string {
 }
 
 const saving = new Set<string>();
+/** True while a save of this resume's LaTeX is compiling. */
+export const isSavingVariantLatex = (id: string): boolean => saving.has(id);
 
 /**
  * Write the edited files and compile them. A successful build adds a new PDF;

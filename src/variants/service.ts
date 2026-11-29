@@ -3,11 +3,11 @@ import { sourceScores } from "../ats/store.ts";
 import { db } from "../db/index.ts";
 import { PreparationError, snapshotSources, type SourcesSnapshot } from "../preparation/sources.ts";
 import type { ExecutionSlot, PreparationAgent } from "../preparation/executor.ts";
-import { archiveVariant, insertVariant, interruptStaleVariants, listVariants, updateVariant, variantRecord } from "./store.ts";
+import { archiveVariant, deleteVariant, insertVariant, interruptStaleVariants, listVariants, updateVariant, variantRecord } from "./store.ts";
 import { variantId, variantInput, variantProfile } from "./validation.ts";
 import { generateVariant } from "./generate.ts";
 import { saveApprovedTailoredResumes } from "./promote.ts";
-import { readVariantLatex, saveVariantLatex } from "./source.ts";
+import { isSavingVariantLatex, readVariantLatex, saveVariantLatex } from "./source.ts";
 import type { ResumeVariant, VariantLatex, VariantPhase } from "./types.ts";
 
 /** The current sources' version; null when they are not configured or unreadable. */
@@ -119,6 +119,17 @@ export class VariantService {
     archiveVariant(id);
     this.changed(id);
     return this.get(id);
+  }
+  /** Delete a saved resume with its PDFs and LaTeX; applications that used it keep their own copy. */
+  delete(input: Record<string, unknown>): { ok: true } {
+    const id = variantId(input.id);
+    const { status } = variantRecord(id);
+    if (status === "generating" || status === "waiting_for_sign_in" || this.slot.activeFor("variant") === id) throw new PreparationError("Cancel this generation before deleting it.", 409);
+    if (isSavingVariantLatex(id)) throw new PreparationError("Wait for this resume to finish saving before deleting it.", 409);
+    deleteVariant(id);
+    this.changed(id);
+    this.broadcast({ type: "changed", table: "activity_log" });
+    return { ok: true };
   }
   close(): void { this.unsubscribe?.(); }
 }
