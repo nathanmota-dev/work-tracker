@@ -41,7 +41,7 @@ for (const populated of [false, true]) {
         await expect(page.getByText(content, { exact: true }).first()).toBeVisible()
         await expect(page.getByRole('alert')).toHaveCount(0)
         if (populated && title === 'Jobs') await expect(page.getByRole('article').filter({ hasText: 'Company 1' }).first()).toBeVisible()
-        if (populated && title === 'Interviews') await expect(page.getByRole('article', { name: 'Future Company', exact: true })).toBeVisible()
+        if (populated && title === 'Interviews') await expect(page.getByRole('region', { name: 'Next conversation' })).toContainText('Future Company')
         if (populated && title === 'Applications') {
           await page.getByRole('radio', { name: 'Board', exact: true }).click()
           await expect(page).toHaveURL(/view=board/)

@@ -41,6 +41,7 @@ export function validateWorkspaceSearch(path: string, search: Record<string, unk
   }
   // The console tab became Setup; skills now start from their own screens.
   if (path === "launch") return { tab: choice(search.tab, ["setup", "connection", "history"], "setup"), target: string(search.target) }
+  if (path === "interviews") return { view: choice(search.view, ["calendar", "cards"], "calendar") }
   if (path === "interview-prep") return { q: string(search.q) }
   if (path === "resume") return { id: string(search.id) || undefined }
   if (path === "answers") return { field: string(search.field), returnTo: /^\/apply(\?|$)/.test(string(search.returnTo)) ? string(search.returnTo) : "" }

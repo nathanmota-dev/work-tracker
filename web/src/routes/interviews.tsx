@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { ArrowUpDown, Plus, Route } from "lucide-react"
+import { ArrowUpDown, CalendarDays, LayoutGrid, Plus, Route } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Tabs, TabsContent } from "@/components/ui/tabs"
@@ -8,15 +8,26 @@ import { FilterBar, FilterSearch, FilterSelect } from "@/components/filter-bar"
 import { Empty, LoadState, Page } from "@/components/workspace-ui"
 import { CardGrid, CountLine } from "@/components/entity-card"
 import { InterviewForm } from "@/components/interview-form"
+import { InterviewCalendar } from "@/components/interview-calendar"
+import { LayoutToggle, type LayoutOption } from "@/components/layout-toggle"
 import { InterviewCard, InterviewSheet, NextInterview, interviewBucket, stageLabel, type InterviewAction } from "@/components/interview-card"
 import { useApi, request, text, type Row } from "@/lib/api"
+import type { InterviewStart } from "@/lib/interview-calendar"
+import { useWorkspaceState } from "@/lib/workspace-state"
 
 type View = "upcoming" | "past" | "closed"
 const VIEWS: [View, string][] = [["upcoming", "Upcoming"], ["past", "Past"], ["closed", "Closed"]]
+type Layout = "calendar" | "cards"
+const LAYOUTS: LayoutOption<Layout>[] = [
+  { value: "calendar", label: "Calendar", icon: CalendarDays },
+  { value: "cards", label: "Cards", icon: LayoutGrid },
+]
+/** The interview being edited, or a new one, optionally from a calendar slot. */
+type Editing = { row: Row } | { start?: InterviewStart }
 const time = (row: Row) => new Date(String(row.scheduled_at ?? "")).getTime() || Number.MAX_SAFE_INTEGER
 
 function useInterviewActions(refresh: () => void) {
-  const [editing, setEditing] = useState<Row | "new" | null>(null)
+  const [editing, setEditing] = useState<Editing | null>(null)
   const [deleting, setDeleting] = useState<Row | null>(null)
   const [selected, setSelected] = useState<Row | null>(null)
   const [error, setError] = useState("")
@@ -26,12 +37,13 @@ function useInterviewActions(refresh: () => void) {
     catch (e) { setError((e as Error).message); return false }
   }
   function act(action: InterviewAction, row: Row) {
-    if (action === "edit") { setSelected(null); setEditing(row) }
+    if (action === "edit") { setSelected(null); setEditing({ row }) }
     else if (action === "delete") { setSelected(null); setDeleting(row) }
     else void save("update", { ...row, status: action })
   }
   async function remove(row: Row) { if (await save("delete", { id: row.id })) setDeleting(null) }
-  return { editing, setEditing, deleting, setDeleting, selected, setSelected, error, act, remove }
+  const resize = (row: Row, minutes: number) => save("update", { ...row, duration_minutes: minutes })
+  return { editing, setEditing, deleting, setDeleting, selected, setSelected, error, act, remove, resize }
 }
 
 function DeleteInterviewDialog({ row, onCancel, onConfirm }: { row: Row | null; onCancel: () => void; onConfirm: (row: Row) => void }) {
@@ -88,23 +100,38 @@ function InterviewBoard({ rows, onOpen, onAction }: { rows: Row[]; onOpen: (row:
   )
 }
 
+/**
+ * Every interview on a calendar or as cards. The layout lives in the URL;
+ * the calendar is the default.
+ */
 export function InterviewsPage() {
   const api = useApi<Row[]>("interviews")
   const actions = useInterviewActions(api.refresh)
+  const { search, update } = useWorkspaceState("interviews")
+  const layout: Layout = search.view === "cards" ? "cards" : "calendar"
   const next = (api.data ?? []).filter(row => interviewBucket(row) === "upcoming" && row.scheduled_at).sort((a, b) => time(a) - time(b))[0]
+  const { editing } = actions
   return (
     <Page
       title="Interviews"
       description="Make space for the conversations that move you forward."
-      actions={<Button size="sm" onClick={() => actions.setEditing("new")}><Plus /> Add interview</Button>}
+      actions={<>
+        <LayoutToggle label="Interviews layout" options={LAYOUTS} value={layout} onChange={view => update({ view })} />
+        <Button size="sm" onClick={() => actions.setEditing({})}><Plus /> Add interview</Button>
+      </>}
     >
       <LoadState {...api} loading={api.loading && !api.data} retry={api.refresh} />
       {actions.error && <p role="alert" className="text-sm text-destructive">{actions.error}</p>}
       {next && <NextInterview row={next} onOpen={() => actions.setSelected(next)} />}
-      {api.data && <InterviewBoard rows={api.data} onOpen={actions.setSelected} onAction={actions.act} />}
+      {api.data && layout === "calendar" && (
+        <InterviewCalendar rows={api.data} onOpen={actions.setSelected} onEdit={row => actions.setEditing({ row })}
+          onCreate={start => actions.setEditing({ start })} onResize={actions.resize} onDelete={actions.setDeleting}
+          onShowCards={() => update({ view: "cards" })} />
+      )}
+      {api.data && layout === "cards" && <InterviewBoard rows={api.data} onOpen={actions.setSelected} onAction={actions.act} />}
       <InterviewSheet row={actions.selected} onClose={() => actions.setSelected(null)} onAction={actions.act} />
-      {actions.editing && (
-        <InterviewForm interview={actions.editing === "new" ? undefined : actions.editing}
+      {editing && (
+        <InterviewForm interview={"row" in editing ? editing.row : undefined} start={"start" in editing ? editing.start : undefined}
           onClose={() => actions.setEditing(null)} onSaved={() => { actions.setEditing(null); api.refresh() }} />
       )}
       <DeleteInterviewDialog row={actions.deleting} onCancel={() => actions.setDeleting(null)} onConfirm={row => void actions.remove(row)} />

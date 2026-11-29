@@ -97,6 +97,7 @@ test.describe('saved records', () => {
 
   test('Interviews / Dashboard: upcoming excludes closed/past, detail search and realtime records', async ({ workspace, page }) => {
     await workspace.go('Interviews')
+    await page.getByRole('radio', { name: 'Cards' }).click()
     await expect(page.getByRole('region', { name: 'Next conversation' })).toContainText('Future Company')
     await page.getByRole('button', { name: 'View details of Future Company' }).click()
     await expect(page.getByRole('dialog')).toContainText('Practice React')
@@ -125,6 +126,7 @@ test.describe('saved records', () => {
     await expect(panel(page, 'Coming up')).toContainText('Live Interview')
     await panel(page, 'Coming up').getByRole('link', { name: 'View all' }).click()
     await workspace.ready('Interviews')
+    await page.getByRole('radio', { name: 'Cards' }).click()
     await expect(page.getByRole('article', { name: 'Live Interview' })).toBeVisible()
   })
 
