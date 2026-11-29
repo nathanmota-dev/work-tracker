@@ -40,9 +40,20 @@ Allowed without asking:
 
 - reading and editing files under `WORK_TRACKER_HOME`;
 - running the `work-tracker` CLI, by name or through `WORK_TRACKER_HOME/bin`;
+- the routine shell commands in `SHELL_READ_COMMANDS` (`cat`, `head`, `tail`,
+  `wc`, `ls`, `jq`, `grep`, `mkdir`), so `work-tracker job list | jq …` or
+  `mkdir -p …` run without a prompt. Paths outside the home still prompt
+  through each agent's directory checks;
 - every Chrome MCP tool, including clicks and portal form filling;
 - LinkedIn MCP tools that only read (`get_*` and `search_*`, listed in
   `LINKEDIN_READ_TOOLS`).
+
+Both agents check every part of a compound command (`&&`, `|`, `$(…)`) on its
+own, and their "Always allow" only covers the exact command prefix that was
+asked about (opencode keeps it in memory for the session). One click therefore
+cannot cover the next, different command; routine commands are pre-approved
+instead. Skills pass file contents with flags such as
+`work-tracker job save --description-file <path>` rather than `$(cat …)`.
 
 Everything else still reaches the banner above: other shell commands, files
 outside the home, and LinkedIn tools that send messages, connect, reply,

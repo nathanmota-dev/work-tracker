@@ -205,8 +205,10 @@ Include job ID links as: `[{id}](https://www.linkedin.com/jobs/view/{id}/)`
 
 Save each shortlisted role to the Work Tracker database (powers the dashboard's Jobs section),
 **always with its posting text** from §3. Write the text to
-`$WORK_TRACKER_HOME/artifacts/postings/{id}.txt` first (create the folder if needed) so
-quotes and line breaks survive the shell:
+`$WORK_TRACKER_HOME/artifacts/postings/{id}.txt` first (create the folder if needed) and pass
+the file with `--description-file`, so quotes and line breaks survive the shell. Never inline it
+with `$(cat …)`: a plain `work-tracker` command runs without a permission prompt, a command
+substitution does not.
 
 ```
 work-tracker job save \
@@ -214,7 +216,7 @@ work-tracker job save \
   --location "{City}" --work-type "{remote|hybrid|onsite}" \
   --comp "{comp if known}" --fit "{strong|good|stretch}" \
   --link "https://www.linkedin.com/jobs/view/{id}/" \
-  --description "$(cat "$WORK_TRACKER_HOME/artifacts/postings/{id}.txt")" \
+  --description-file "$WORK_TRACKER_HOME/artifacts/postings/{id}.txt" \
   [--deadline YYYY-MM-DD]
 ```
 
@@ -225,7 +227,7 @@ is added.
 `job save` prints `job #<n> saved`: `<n>` is the **Work Tracker job ID**. Every later
 `work-tracker` command that takes a job ID (`--id`, `--job-id`, `--job-ids`) expects that
 number, never the LinkedIn ID. When a role already exists, `job save` prints its existing
-Work Tracker ID; add a missing description with `work-tracker job update --id <n> --description "…"`.
+Work Tracker ID; add a missing description with `work-tracker job update --id <n> --description-file <path>`.
 
 Pass `--deadline` **only** when the posting itself states an application closing
 date ("Apply by", "Applications close on", a closing date field). Convert that

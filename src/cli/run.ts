@@ -44,7 +44,7 @@ Write API (used by skills):
   work-tracker outreach blocked --company-urn <n>                List people blocked for a company
   work-tracker outreach budget [set: --plan --remaining --allotment --rollover-cap --reserve-floor]
   work-tracker outreach withdraw --id <n>                        Withdraw pending invite (browser) + block
-  work-tracker job save --title <t> --company <c> [--linkedin-id --source --source-id --location --work-type --comp --fit --link --status --requirements --description --deadline YYYY-MM-DD]
+  work-tracker job save --title <t> --company <c> [--linkedin-id --source --source-id --location --work-type --comp --fit --link --status --requirements --description|--description-file <path> --deadline YYYY-MM-DD]
   work-tracker job update --id <n> [same job fields]
   work-tracker job list                     List jobs, including archived_at, guard_verdict, gate_verdict, ranking_status and ranking_overall
   work-tracker job gate --id <n> [--file <extraction.json>]

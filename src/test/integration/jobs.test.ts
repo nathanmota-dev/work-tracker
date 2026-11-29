@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Database } from "../../db/sqlite.ts";
@@ -145,4 +145,18 @@ test("a job added by hand goes straight to the shortlist", async () => {
   const { job } = await response.json() as { job: { id: number; shortlisted_at: string | null } };
   expect(job.shortlisted_at).toEqual(expect.any(String));
   expect(find(job.id)).toMatchObject({ shortlisted_at: job.shortlisted_at });
+});
+
+test("job save reads the posting text from --description-file", async () => {
+  const file = join(home, "posting.txt");
+  writeFileSync(file, 'Line "one"\nLine two with $HOME and `ticks`\n');
+  const output = vi.spyOn(console, "log").mockImplementation(() => {});
+  try {
+    await jobCmd("save", { title: "File description", company: "Acme", link: "https://example.com/file-description", "description-file": file });
+    await expect(jobCmd("save", { title: "Both", company: "Acme", description: "inline", "description-file": file }))
+      .rejects.toThrow("Use either --description or --description-file, not both.");
+  } finally { output.mockRestore(); }
+  const job = db().query("SELECT description FROM jobs WHERE title = 'File description'").get() as { description: string };
+  expect(job.description).toContain('Line "one"\nLine two with $HOME and `ticks`');
+  expect(db().query("SELECT id FROM jobs WHERE title = 'Both'").get()).toBeUndefined();
 });

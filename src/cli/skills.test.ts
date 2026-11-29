@@ -214,6 +214,9 @@ test("the requirements-check skill is bundled, stores checks through the CLI and
   const scout = fs.readFileSync(join(source, "work-tracker-job-scout", "SKILL.md"), "utf8");
   expect(scout).toContain("work-tracker-requirements-check");
   expect(scout).toContain("Do not research\ninternational-applicant pages here");
+  // Posting text goes through a file: a `$(cat …)` substitution always reaches the permission prompt.
+  expect(scout).toContain('--description-file "$WORK_TRACKER_HOME/artifacts/postings/{id}.txt"');
+  expect(scout).not.toContain("--description \"$(cat");
   prepareWorkspace();
   for (const agent of [".claude", ".agents", ".opencode"])
     expect(cpSync).toHaveBeenCalledWith(source, `/private/workspace/${agent}/skills`, { recursive: true });

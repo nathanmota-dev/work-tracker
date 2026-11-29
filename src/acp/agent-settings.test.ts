@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { LINKEDIN_READ_TOOLS, claudePermissions, opencodePermission, writeAgentSettings } from "./agent-settings.ts";
+import { LINKEDIN_READ_TOOLS, SHELL_READ_COMMANDS, claudePermissions, opencodePermission, writeAgentSettings } from "./agent-settings.ts";
 
 const paths = { home: "/private", workspace: "/private/workspace", bin: "/private/bin" };
 const written = (file: string) => {
@@ -25,7 +25,7 @@ test("claude code may use the home, the CLI, the browser and linkedin reads with
   expect(additionalDirectories).toEqual(["/private"]);
   expect(allow).toEqual(expect.arrayContaining([
     "Read(//private/**)", "Edit(//private/**)", "Write(//private/**)",
-    "Bash(work-tracker:*)", "Bash(/private/bin/work-tracker:*)",
+    "Bash(work-tracker:*)", "Bash(/private/bin/work-tracker:*)", "Bash(cat:*)", "Bash(jq:*)", "Bash(mkdir:*)",
     "mcp__chrome", "mcp__linkedin__get_person_profile", "mcp__linkedin__search_jobs",
   ]));
   expect(allow.some(rule => /send_message|connect_with_person|reply_to/.test(rule))).toBe(false);
@@ -38,11 +38,17 @@ test("windows homes become claude code drive paths", () => {
   expect(allow).toContain("Read(//c/Users/me/.work-tracker/**)");
 });
 
+test("routine shell commands exclude ones that can run other programs", () => {
+  for (const command of ["find", "rg", "xargs", "sh", "bash", "rm", "curl", "python3", "node"])
+    expect(SHELL_READ_COMMANDS).not.toContain(command);
+  expect(Object.keys(opencodePermission(paths).bash)).toHaveLength(3 + 2 * SHELL_READ_COMMANDS.length);
+});
+
 test("opencode asks by default and the catch-all is evaluated first", () => {
   const rules = opencodePermission(paths);
   expect(Object.keys(rules)[0]).toBe("*");
   expect(rules["*"]).toBe("ask");
-  expect(rules.bash).toEqual({ "*": "ask", "work-tracker *": "allow", "/private/bin/work-tracker *": "allow" });
+  expect(rules.bash).toMatchObject({ "*": "ask", "work-tracker *": "allow", "/private/bin/work-tracker *": "allow", ls: "allow", "cat *": "allow", "jq *": "allow" });
   expect(Object.keys(rules.bash)[0]).toBe("*");
   expect(rules.external_directory).toEqual({ "*": "ask", "/private/*": "allow" });
   expect(rules).toMatchObject({ "chrome_*": "allow", linkedin_get_job_details: "allow", edit: "allow" });

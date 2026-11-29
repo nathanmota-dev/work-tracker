@@ -64,7 +64,7 @@ Build a compact rubric from them: primary, secondary and missing skills; direct 
 Work through `items` in order. For each job:
 
 1. **Use the saved description** when `description` is present. It is already cleaned by the posting check.
-2. **No description and a `linkedin_job_id`:** call the LinkedIn MCP `get_job_details` with that id. When it returns the posting, save the text with `work-tracker job update --id <job_id> --description "<posting text>"`, which applies the posting check, report the verdict it prints, and read the cleaned text back with `work-tracker ranking candidates --job-ids <job_id> --all --limit 1`.
+2. **No description and a `linkedin_job_id`:** call the LinkedIn MCP `get_job_details` with that id. When it returns the posting, write the text to `$WORK_TRACKER_HOME/artifacts/postings/<linkedin_job_id>.txt` and save it with `work-tracker job update --id <job_id> --description-file <that file>`, which applies the posting check, report the verdict it prints, and read the cleaned text back with `work-tracker ranking candidates --job-ids <job_id> --all --limit 1`.
 3. **Nothing to read:** if there is no description and no LinkedIn id, or the call fails, the job is not scored. Never score from the title alone and never invent posting content.
 
 A job that is not scored gets one of two statuses, and they mean different things:

@@ -81,11 +81,8 @@ test('Jobs: a pasted description with a hidden instruction is saved without it a
 })
 
 test('Jobs: a role with a close deadline shows its urgency in Jobs and on the Dashboard', async ({ workspace, page }) => {
-  const inDays = (days: number) => {
-    const at = new Date()
-    at.setDate(at.getDate() + days)
-    return `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')}`
-  }
+  // The app runs with TZ=UTC (fixtures.ts), so "today" is the UTC date, not the host's.
+  const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10)
   await workspace.go('Jobs')
   for (const [title, deadline] of [['Closing Engineer', inDays(3)], ['Late Engineer', inDays(-2)], ['Open Engineer', '']] as const) {
     await page.getByRole('button', { name: 'Add job', exact: true }).click()

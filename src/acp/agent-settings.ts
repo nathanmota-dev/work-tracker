@@ -17,6 +17,14 @@ export const LINKEDIN_READ_TOOLS = [
 ] as const;
 
 /**
+ * Shell commands agents use to inspect and organize files during routine work.
+ * They only read, except `mkdir`; paths outside the home keep prompting through
+ * each agent's own directory checks. Commands that can run other programs
+ * (`find -exec`, `rg --pre`, `xargs`) are deliberately left out.
+ */
+export const SHELL_READ_COMMANDS = ["cat", "head", "tail", "wc", "ls", "jq", "grep", "mkdir"] as const;
+
+/**
  * @property home Work Tracker home, the only tree agents may read and edit without asking.
  * @property workspace Agent working directory holding the per-agent config folders.
  * @property bin Folder with the `work-tracker` CLI wrapper.
@@ -39,6 +47,7 @@ export function claudePermissions(paths: AgentSettingsPaths) {
     allow: [
       `Read(${home}/**)`, `Edit(${home}/**)`, `Write(${home}/**)`,
       "Bash(work-tracker:*)", `Bash(${slashes(join(paths.bin, "work-tracker"))}:*)`,
+      ...SHELL_READ_COMMANDS.map(command => `Bash(${command}:*)`),
       "mcp__chrome",
       ...LINKEDIN_READ_TOOLS.map(tool => `mcp__linkedin__${tool}`),
     ],
@@ -53,7 +62,10 @@ export function opencodePermission(paths: AgentSettingsPaths) {
     read: "allow", edit: "allow", glob: "allow", grep: "allow", list: "allow",
     skill: "allow", todoread: "allow", todowrite: "allow",
     external_directory: { "*": "ask", [`${slashes(paths.home)}/*`]: "allow" },
-    bash: { "*": "ask", "work-tracker *": "allow", [`${cli} *`]: "allow" },
+    bash: {
+      "*": "ask", "work-tracker *": "allow", [`${cli} *`]: "allow",
+      ...Object.fromEntries(SHELL_READ_COMMANDS.flatMap(command => [[command, "allow"], [`${command} *`, "allow"]])),
+    },
     "chrome_*": "allow",
     ...Object.fromEntries(LINKEDIN_READ_TOOLS.map(tool => [`linkedin_${tool}`, "allow"])),
   };

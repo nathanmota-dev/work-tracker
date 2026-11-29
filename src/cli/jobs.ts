@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { db } from "../db/index.ts";
 import { notifyChange } from "../db/notify.ts";
 import { saveJob } from "../jobs/store.ts";
@@ -12,6 +13,18 @@ const columns: Record<string, string> = {
   "work-type": "work_type", comp: "comp", fit: "fit", requirements: "requirements_json",
   status: "status", link: "link", description: "description", source: "source", "source-id": "source_job_id", deadline: "deadline",
 };
+
+/**
+ * `--description-file` reads the posting text from disk, so agents save it with a
+ * plain `work-tracker` command instead of a `$(cat …)` substitution that agent
+ * permission rules cannot pre-approve.
+ */
+function descriptionFrom(flags: Flags): string | undefined {
+  const file = str(flags, "description-file");
+  if (file === undefined) return str(flags, "description");
+  if (str(flags, "description") !== undefined) throw new Error("Use either --description or --description-file, not both.");
+  return readFileSync(file, "utf8");
+}
 
 /** CLI writes use exactly the same validation and identity rules as the manual form. */
 export async function jobCmd(sub: string, flags: Flags): Promise<void> {
@@ -37,7 +50,7 @@ export async function jobCmd(sub: string, flags: Flags): Promise<void> {
     if (sub === "update" && (!id || !/^\d+$/.test(id) || !Number.isSafeInteger(Number(id)) || Number(id) < 1))
       throw new Error("Expected a positive job id (--id).");
     const body = Object.fromEntries(Object.entries(columns).flatMap(([flag, column]) => {
-      const value = str(flags, flag);
+      const value = flag === "description" ? descriptionFrom(flags) : str(flags, flag);
       return value === undefined ? [] : [[column, value]];
     }));
     let result;
