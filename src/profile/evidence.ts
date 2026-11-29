@@ -38,8 +38,9 @@ function folderData(dir: string, states: ProfileAssetState[], warnings: string[]
 
 /**
  * The profile as the snapshot records it: the profile saved in the database,
- * imported from a resume data file or a LinkedIn export, plus the text of the
- * resume PDFs in the profile folder as references. Synchronous: a PDF without
+ * imported from a resume data file, a LinkedIn export or a converted resume
+ * PDF, plus the text of any other PDF an older version kept in the profile
+ * folder as references. Synchronous: a PDF without
  * a valid import is left out with a warning instead of being read here.
  */
 export function profileEvidence(dir: string): ProfileEvidence {
@@ -57,9 +58,13 @@ export function profileEvidence(dir: string): ProfileEvidence {
     for (const asset of assets) {
       const item = cached.get(asset.sha256);
       if (!item) { warnings.push(`${asset.file} has not been imported yet.`); states.push({ file: asset.file, kind: null, status: "pending", warnings: [] }); continue; }
-      warnings.push(...item.warnings.map(warning => `${asset.file}: ${warning}`));
-      states.push({ file: asset.file, kind: item.kind, status: item.text ? "imported" : "failed", warnings: item.warnings });
-      if (!item.text || (item.profile && source?.kind === "linkedin" && source.file === asset.file)) continue;
+      // The PDF the profile was imported from is the profile itself, never reference text.
+      const isSource = !!source && source.kind !== "data" && source.file === asset.file;
+      // A converted resume is the profile even without a text layer: the agent read the PDF itself.
+      const converted = isSource && source.kind === "resume";
+      if (!converted) warnings.push(...item.warnings.map(warning => `${asset.file}: ${warning}`));
+      states.push({ file: asset.file, kind: converted ? "resume" : item.kind, status: item.text || converted ? "imported" : "failed", warnings: converted ? [] : item.warnings });
+      if (!item.text || isSource) continue;
       if (item.profile && source) warnings.push(`${asset.file} is a LinkedIn export, but ${source.file} is your profile; the export is used as reference text only.`);
       references.push({ file: asset.file, text: item.text });
     }

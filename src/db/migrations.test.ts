@@ -8,6 +8,7 @@ import { backfillJourney, verifyJourney } from "./journey-backfill.ts";
 vi.mock("./current-schema.ts", () => ({ ensureCurrentSchema: vi.fn() }));
 vi.mock("./journey-backfill.ts", () => ({ backfillJourney: vi.fn(), verifyJourney: vi.fn() }));
 vi.mock("./snapshot.ts", () => ({ snapshotDatabase: vi.fn((_d: unknown, path: string) => path) }));
+vi.mock("./resume-profile-schema.ts", async (importOriginal) => ({ ...await importOriginal<object>(), allowResumeSource: vi.fn(() => log.push("resume source")) }));
 
 type State = {
   tables: string[];
@@ -73,6 +74,7 @@ test("creates an empty database at the latest version and records the whole hist
     [23, "saved tailored resumes", "2026-10-16T12:00:00.000Z"],
     [24, "onboarding setup", "2026-10-16T12:00:00.000Z"],
     [25, "profile resume", "2026-10-16T12:00:00.000Z"],
+    [26, "any resume source", "2026-10-16T12:00:00.000Z"],
     [String(SCHEMA_VERSION)],
   ]);
   expect(d.transaction).toHaveBeenCalledOnce();
@@ -173,8 +175,8 @@ test("the journey step snapshots a v3 workspace, completes its schema, backfills
   vi.mocked(backfillJourney).mockImplementation(() => log.push("backfill"));
   vi.mocked(verifyJourney).mockImplementation(() => log.push("verify"));
   expect(migrateDatabase(d.asDatabase, { backupDir: "/home/backups", clock })).toEqual({
-    mode: "migrated", from: 3, to: 25, applied: [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25], backup: "/home/backups/work-tracker-v3-to-v25-2026-10-16T12-00-00-000Z.db",
+    mode: "migrated", from: 3, to: 26, applied: [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26], backup: "/home/backups/work-tracker-v3-to-v26-2026-10-16T12-00-00-000Z.db",
   });
-  expect(log).toEqual(["snapshot", "PRAGMA foreign_keys = OFF;", MIGRATION_TABLES_SQL, "ensure", "backfill", "ensure", "ensure", "ensure", "ensure", "ensure", "ensure", "UPDATE jobs SET shortlisted_at = COALESCE(scouted_at, datetime('now')) WHERE shortlisted_at IS NULL", "ensure", "ensure", "ensure", "ensure", "ensure", "ensure", "ensure", "ensure", "ensure", "ensure", "ensure", "ensure", "ensure", "ensure", "ensure", "ensure", "verify", "PRAGMA foreign_keys = ON;"]);
-  expect(writes().map((args) => args[0])).toEqual([4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, "25"]);
+  expect(log).toEqual(["snapshot", "PRAGMA foreign_keys = OFF;", MIGRATION_TABLES_SQL, "ensure", "backfill", "ensure", "ensure", "ensure", "ensure", "ensure", "ensure", "UPDATE jobs SET shortlisted_at = COALESCE(scouted_at, datetime('now')) WHERE shortlisted_at IS NULL", "ensure", "ensure", "ensure", "ensure", "ensure", "ensure", "ensure", "ensure", "ensure", "ensure", "ensure", "ensure", "ensure", "ensure", "ensure", "ensure", "resume source", "ensure", "verify", "PRAGMA foreign_keys = ON;"]);
+  expect(writes().map((args) => args[0])).toEqual([4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, "26"]);
 });

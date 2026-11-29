@@ -79,3 +79,12 @@ test("without a saved profile the PDFs are references and no export is called a 
   expect(evidence.data).toEqual({ profileSources: { references: [{ file: "export.pdf", text: "Alex" }, { file: "second-export.pdf", text: "Older export" }, { file: "focus.pdf", text: "Resume" }] } });
   expect(evidence.warnings.some(warning => warning.includes("is your profile"))).toBe(false);
 });
+
+test("a converted resume is the profile, even without a text layer, and never reference text", () => {
+  vi.mocked(profileSource).mockReturnValue({ kind: "resume", file: "scan.pdf" });
+  const evidence = profileEvidence("/profile");
+  expect(evidence.assets.find(asset => asset.file === "scan.pdf")).toEqual({ file: "scan.pdf", kind: "resume", status: "imported", warnings: [] });
+  expect(evidence.warnings).not.toContain("scan.pdf: The PDF has no extractable text.");
+  vi.mocked(profileSource).mockReturnValue({ kind: "resume", file: "focus.pdf" });
+  expect((profileEvidence("/profile").data!.profileSources as { references: { file: string }[] }).references.map(item => item.file)).toEqual(["export.pdf", "second-export.pdf"]);
+});

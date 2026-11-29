@@ -23,6 +23,8 @@ export const paths = {
   workspace: join(WORK_TRACKER_HOME, "workspace"),
   /** The profile's files: the resume data or LinkedIn export it is built from, and reference resume PDFs. */
   profile: join(WORK_TRACKER_HOME, "profile"),
+  /** Working folders of the resume PDFs an agent converts into the profile; each is removed when its conversion ends. */
+  profileImports: join(WORK_TRACKER_HOME, "profile-imports"),
   /** The base resume's LaTeX, generated from the profile on every change. */
   baseResume: join(WORK_TRACKER_HOME, "resume"),
   bin: join(WORK_TRACKER_HOME, "bin"),

@@ -1,8 +1,10 @@
 import { afterAll, beforeAll, expect, test } from "vitest";
-import { appendFileSync, copyFileSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { appendFileSync, copyFileSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import type { ProfileSourcesState, UploadResult } from "../../profile/types.ts";
+import type { ResumeConversionService } from "../../profile/convert/service.ts";
+import { writeTextPdf } from "../../../e2e/fixtures/pdf.ts";
 
 // A user without a repository checkout or any configured source: everything happens in the UI.
 const home = mkdtempSync(join(tmpdir(), "work tracker upload "));
@@ -15,10 +17,10 @@ let database: typeof import("../../db/index.ts");
 let watch: typeof import("../../profile/watch.ts");
 const events: unknown[] = [];
 
-async function request(path: string, body?: unknown) {
+async function request(path: string, body?: unknown, conversions?: ResumeConversionService) {
   const { handleProfileSources } = await import("../../profile/http.ts");
   const req = new Request("http://local", body === undefined ? {} : { method: "POST", body: JSON.stringify(body) });
-  const response = await handleProfileSources(path, req, event => events.push(event));
+  const response = await handleProfileSources(path, req, event => events.push(event), conversions);
   return { status: response.status, body: await response.json() as ProfileSourcesState & { upload: UploadResult; error?: string } };
 }
 const upload = (name: string, bytes: Buffer, replace?: boolean) => request("/api/profile-sources/upload", { name, base64: bytes.toString("base64"), ...(replace && { replace }) });
@@ -91,3 +93,71 @@ test("a PDF placed in the folder by hand is imported without any request", async
   expect(state.importing).toBe(false);
   expect(files(state)).toContainEqual(["placed-by-hand.pdf", "linkedin", "imported"]);
 }, 30000);
+
+// A resume of any layout, converted by a scripted agent that follows the resume-import skill.
+const RESUME = ["Jordan Rivera", "Product Designer - Porto, Portugal - jordan@example.com", "Experience", "Contoso Studio - Senior Product Designer - 2020 - Present",
+  "Designed the onboarding flow used by every new customer.", "Education", "University of Porto - BA in Communication Design - 2014 - 2018", "Skills: Figma, Prototyping"];
+const CONVERTED = {
+  name: "Jordan Rivera", headline: "Product Designer", location: "Porto, Portugal", contact: { email: "jordan@example.com" },
+  work: [{ company: "Contoso Studio", title: "Senior Product Designer", start: "2020", end: "Present", highlights: ["Designed the onboarding flow used by every new customer."] }],
+  education: [{ school: "University of Porto", degree: "BA in Communication Design", start: "2014", end: "2018" }],
+  skills: [{ name: "Figma", group: "Skills" }, { name: "Prototyping", group: "Skills" }],
+};
+async function converter(answer: (manifest: { mode: string; textPath?: string; pdfPath: string }) => unknown) {
+  const { ExecutionSlot } = await import("../../preparation/executor.ts");
+  const { ResumeConversionService } = await import("../../profile/convert/service.ts");
+  const runs: { skill: string; mode: string; text: string }[] = [];
+  const acp = {
+    cancel: () => {},
+    run: async (_provider: string, skill: string, params: Record<string, string>) => {
+      const manifest = JSON.parse(readFileSync(params.manifestPath!, "utf8")) as { mode: string; textPath?: string; pdfPath: string; resultPath: string };
+      runs.push({ skill, mode: manifest.mode, text: manifest.textPath ? readFileSync(manifest.textPath, "utf8") : "" });
+      writeFileSync(manifest.resultPath, JSON.stringify(answer(manifest)));
+      return { status: "done" as const };
+    },
+  };
+  return { runs, service: new ResumeConversionService(new ExecutionSlot(acp), event => events.push(event)) };
+}
+const resume = (name: string, service: ResumeConversionService, replace = false) =>
+  request("/api/profile-sources/upload", { name, base64: readFileSync(join(home, name)).toString("base64"), source: "resume", provider: "opencode", ...(replace && { replace }) }, service);
+
+test("any resume PDF becomes the profile through the agent, from its text, only after the replace is confirmed", async () => {
+  writeTextPdf(join(home, "jordan.pdf"), RESUME);
+  const { runs, service } = await converter(() => CONVERTED);
+  expect((await resume("jordan.pdf", service)).body.upload).toEqual({ file: "jordan.pdf", kind: "pdf", status: "replace_required", replaces: "other.json" });
+  expect(runs).toEqual([]);
+  const started = await resume("jordan.pdf", service, true);
+  expect(started.body).toMatchObject({ upload: { status: "converting" }, conversion: { file: "jordan.pdf" } });
+  await expect.poll(() => service.state?.phase, { timeout: 15000, interval: 100 }).toBe("done");
+  expect(runs).toEqual([{ skill: "resume-import", mode: "text", text: expect.stringContaining("Contoso Studio - Senior Product Designer") }]);
+  const { readProfileData } = await import("../../profile/resume-store.ts");
+  expect(readProfileData()).toMatchObject({ name: "Jordan Rivera", work: [{ company: "Contoso Studio", start: "2020", end: "Present" }], education: [{ school: "University of Porto" }] });
+  const state = (await request("/api/profile-sources", undefined, service)).body;
+  expect(state.source).toEqual({ kind: "resume", file: "jordan.pdf" });
+  expect(files(state)).toContainEqual(["jordan.pdf", "resume", "imported"]);
+  expect(state.conversion).toMatchObject({ phase: "done", warnings: [] });
+  expect(readdirSync(join(home, "profile-imports"))).toEqual([]);
+});
+
+test("an invented answer falls back to the PDF, and a conversion that keeps failing leaves the profile as it was", async () => {
+  writeTextPdf(join(home, "casey.pdf"), RESUME.map(line => line.replace("Jordan", "Casey")));
+  const fallback = await converter(manifest => manifest.mode === "text" ? {
+    ...CONVERTED, name: "Casey Rivera",
+    work: ["Fabrikam", "Tailspin Toys", "Litware"].map(company => ({ company, title: "Design Director" })), skills: [...CONVERTED.skills, { name: "Sketch" }, { name: "Photoshop" }],
+  } : { ...CONVERTED, name: "Casey Rivera" });
+  await resume("casey.pdf", fallback.service, true);
+  await expect.poll(() => fallback.service.state?.phase, { timeout: 15000, interval: 100 }).toBe("done");
+  expect(fallback.runs.map(run => run.mode)).toEqual(["text", "pdf"]);
+  expect(fallback.service.state?.warnings[0]).toMatch(/^Reading the text failed \(The agent wrote 5 of 15 values that are not in the resume, such as company "Fabrikam"/);
+  const { readProfileData, profileSource } = await import("../../profile/resume-store.ts");
+  expect([readProfileData()!.name, profileSource()]).toEqual(["Casey Rivera", { kind: "resume", file: "casey.pdf" }]);
+  // The replaced resume left the folder.
+  expect(readdirSync(profileDir)).not.toContain("jordan.pdf");
+  writeTextPdf(join(home, "invented.pdf"), RESUME.map(line => line.replace("Jordan", "Robin")));
+  const failing = await converter(() => ({ name: "Someone Else", work: [{ company: "Initech", title: "Engineer" }] }));
+  await resume("invented.pdf", failing.service, true);
+  await expect.poll(() => failing.service.state?.phase, { timeout: 15000, interval: 100 }).toBe("failed");
+  expect(failing.service.state?.error).toContain("Reading the PDF directly also failed");
+  expect([readProfileData()!.name, profileSource()]).toEqual(["Casey Rivera", { kind: "resume", file: "casey.pdf" }]);
+  expect(readdirSync(profileDir)).not.toContain("invented.pdf");
+});

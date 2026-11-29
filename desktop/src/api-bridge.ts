@@ -118,6 +118,8 @@ const writes = new Set([
   "profile-sources/import",
   "profile-sources/choice",
   "profile-sources/upload",
+  "profile-sources/conversion/cancel",
+  "profile-sources/conversion/dismiss",
   "profile-resume/experience",
   "profile-resume/education",
   "profile-resume/projects",

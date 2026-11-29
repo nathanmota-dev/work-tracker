@@ -6,11 +6,11 @@ import { PdfViewer } from "@/components/pdf-viewer"
 import { request, publish, useApi } from "@/lib/api"
 import type { PdfArtifact, SourcesState } from "@/lib/preparation"
 
-const KIND = { data: "resume data", linkedin: "LinkedIn export" } as const
+const KIND = { data: "resume data", linkedin: "LinkedIn export", resume: "resume PDF" } as const
 
 /** Which profile file the base resume is built from, or how to add one. */
 function SourceLine({ state }: { state: SourcesState }) {
-  if (!state.source) return <p className="text-sm">Upload your resume data (.json) or your LinkedIn PDF in <a className="underline" href="#/profile">Profile</a>: your base resume is built from it.</p>
+  if (!state.source) return <p className="text-sm">Import your LinkedIn PDF, your resume data (.json) or any resume PDF in <a className="underline" href="#/profile">Profile</a>: your base resume is built from it.</p>
   return <p className="text-sm">Built from <span className="font-medium break-all">{state.source.file}</span> ({KIND[state.source.kind]}). It is generated again whenever your profile changes.</p>
 }
 

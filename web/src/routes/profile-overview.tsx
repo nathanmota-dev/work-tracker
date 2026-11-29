@@ -243,7 +243,7 @@ export function ProfileOverview() {
         <SheetContent className="w-full gap-0 overflow-y-auto sm:max-w-xl">
           <SheetHeader className="border-b px-6 py-5 pr-12">
             <SheetTitle>Resume files</SheetTitle>
-            <SheetDescription>Import your resume data (.json) or your LinkedIn PDF to build your profile. Importing again replaces it, including your edits. Other resume PDFs are kept as reference text.</SheetDescription>
+            <SheetDescription>Import your LinkedIn PDF, your resume data (.json) or any resume PDF to build your profile. Importing again replaces it, including your edits.</SheetDescription>
           </SheetHeader>
           <div className="p-6"><ProfileSources /></div>
         </SheetContent>

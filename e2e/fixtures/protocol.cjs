@@ -17,6 +17,22 @@ const job = { id: '9001', job_id: '9001', title: 'React Engineer', company_name:
 const person = { name: 'Alex Recruiter', username: 'alex-recruiter', headline: 'Technical recruiter', location: 'Remote', profile_url: 'https://www.linkedin.com/in/alex-recruiter/' };
 const tools = ['search_jobs', 'search_people', 'get_job_details', 'get_company_profile', 'get_person_profile', 'list_pages'];
 log({ kind: 'start', provider: process.env.E2E_PROVIDER });
+/** The resume data of a synthetic resume: its first line, `Company - Title - YYYY - YYYY|Present` entries and a `Skills:` line. */
+function resumeData(text) {
+  const lines = text.split('\n').map(line => line.trim()).filter(Boolean);
+  const entry = /^(.+?) - (.+) - (\d{4}) - (Present|\d{4})$/;
+  const data = { name: lines[0], work: [], education: [], skills: [] };
+  let section = '';
+  for (const line of lines.slice(1)) {
+    const match = entry.exec(line);
+    if (line === 'Experience' || line === 'Education') section = line;
+    else if (match && section === 'Experience') data.work.push({ company: match[1], title: match[2], start: match[3], end: match[4], highlights: [] });
+    else if (match) data.education.push({ school: match[1], degree: match[2], start: match[3], end: match[4] });
+    else if (line.startsWith('Skills: ')) data.skills = line.slice(8).split(', ').map(name => ({ name, group: 'Skills' }));
+    else if (section === 'Experience' && data.work.length) data.work.at(-1).highlights.push(line);
+  }
+  return data;
+}
 const permissionWaits = new Map();
 let permissionId = 0;
 const permission = () => new Promise(resolve => {
@@ -83,7 +99,14 @@ require('node:readline').createInterface({ input: process.stdin }).on('line', as
       const manifestMatch = text.match(/(?:manifest at |Read )("(?:[^"\\]|\\.)*")/);
       if (manifestMatch) {
         const manifest = JSON.parse(fs.readFileSync(JSON.parse(manifestMatch[1]), 'utf8'));
-        if (manifest.resultPath) {
+        if (/work-tracker-resume-import/.test(text)) {
+          log({ kind: 'resume-import', mode: manifest.mode, file: manifest.file });
+          // Like the skill: copy the resume's own lines; the text attempt writes nothing in its failure scenario.
+          if (manifest.mode === 'pdf' || state.agent !== 'resume-text-fails') {
+            const source = manifest.mode === 'text' ? fs.readFileSync(manifest.textPath, 'utf8') : spawnSync('pdftotext', ['-q', '-enc', 'UTF-8', manifest.pdfPath, '-'], { encoding: 'utf8' }).stdout;
+            fs.writeFileSync(manifest.resultPath, JSON.stringify(resumeData(source)));
+          }
+        } else if (manifest.resultPath) {
           log({ kind: 'fill', pdfPath: manifest.pdfPath, applicationId: manifest.applicationId, url: manifest.url });
           // Like the skill, match the form labels against the saved answers and report pending fields with their reasons.
           const plan = JSON.parse(cli(['match', '--labels', JSON.stringify(['Phone', 'Gender'])]));

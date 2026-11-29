@@ -1,12 +1,15 @@
+import type { Database } from "./sqlite.ts";
+
 /**
  * Profile resume (schema v25): the candidate's profile as the app keeps it,
- * imported from a resume data file or a LinkedIn export and edited in Profile.
+ * imported from a resume data file, a LinkedIn export or any resume PDF an
+ * agent converted (`resume`, schema v26), and edited in Profile.
  * The base resume and tailoring read it from here; the imported file is only
  * the format it came in. `profile_identity` has one row while a profile
  * exists. Lists inside an entry (highlights, stack) are JSON arrays of text.
  * Kept apart so `schema.ts` stays within the file-size limit; see src/profile/.
  */
-export const RESUME_PROFILE_SCHEMA_SQL = /* sql */ `
+const PROFILE_IDENTITY_SQL = /* sql */ `
 CREATE TABLE IF NOT EXISTS profile_identity (
   id             INTEGER PRIMARY KEY CHECK (id = 1),
   name           TEXT NOT NULL DEFAULT '',
@@ -19,12 +22,15 @@ CREATE TABLE IF NOT EXISTS profile_identity (
   phone          TEXT NOT NULL DEFAULT '',
   social_json    TEXT NOT NULL DEFAULT '[]',
   languages_json TEXT NOT NULL DEFAULT '[]',
-  source_kind    TEXT NOT NULL CHECK (source_kind IN ('data', 'linkedin')),
+  source_kind    TEXT NOT NULL CHECK (source_kind IN ('data', 'linkedin', 'resume')),
   source_file    TEXT NOT NULL,
   imported_at    TEXT NOT NULL,
   updated_at     TEXT NOT NULL
 );
-CREATE TABLE IF NOT EXISTS profile_work (
+`;
+
+export const RESUME_PROFILE_SCHEMA_SQL = /* sql */ `
+${PROFILE_IDENTITY_SQL}CREATE TABLE IF NOT EXISTS profile_work (
   id              INTEGER PRIMARY KEY AUTOINCREMENT,
   sort_order      INTEGER NOT NULL,
   company         TEXT NOT NULL DEFAULT '',
@@ -77,3 +83,16 @@ CREATE TABLE IF NOT EXISTS profile_certifications (
   name       TEXT NOT NULL CHECK (length(trim(name)) > 0)
 );
 `;
+
+const IDENTITY_COLUMNS = "id, name, headline, location, location_link, summary, website, email, phone, social_json, languages_json, source_kind, source_file, imported_at, updated_at";
+/**
+ * Schema v26: SQLite cannot widen a CHECK, so a `profile_identity` created
+ * before `resume` was a source kind is rebuilt with every row kept as it was.
+ */
+export function allowResumeSource(d: Database): void {
+  const table = d.query("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'profile_identity'").get() as { sql: string } | undefined;
+  if (!table || table.sql.includes("'resume'")) return;
+  d.exec("ALTER TABLE profile_identity RENAME TO profile_identity_v25");
+  d.exec(PROFILE_IDENTITY_SQL);
+  d.exec(`INSERT INTO profile_identity (${IDENTITY_COLUMNS}) SELECT ${IDENTITY_COLUMNS} FROM profile_identity_v25; DROP TABLE profile_identity_v25;`);
+}

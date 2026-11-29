@@ -56,8 +56,8 @@ export interface ProfileImport {
 export interface ProfileReference { file: string; text: string }
 /** Evidence added to the profile under `profileSources`; the profile keys stay unchanged. */
 export interface ProfileSources { references: ProfileReference[] }
-/** The file the saved profile was imported from: a resume data file or a LinkedIn export. */
-export interface StructuredSource { kind: "data" | "linkedin"; file: string }
+/** The file the saved profile was imported from: a resume data file, a LinkedIn export or any resume PDF an agent converted. */
+export interface StructuredSource { kind: "data" | "linkedin" | "resume"; file: string }
 
 export type PersonalKey = "first_name" | "last_name" | "full_name" | "email" | "phone" | "location" | "city" | "state" | "country" | "summary" | "languages" | "linkedin_url" | "github_url" | "portfolio_url";
 /** Where a personal detail came from: the data file, the LinkedIn export or another resume PDF. */
@@ -112,7 +112,8 @@ export interface ProfileResume {
 export type AssetStatus ="imported" | "pending" | "failed";
 export interface ProfileAssetState {
   file: string;
-  kind: ImportKind | "data" | null;
+  /** `resume` is the resume PDF an agent converted into the profile. */
+  kind: ImportKind | "data" | "resume" | null;
   status: AssetStatus;
   warnings: string[];
 }
@@ -129,11 +130,35 @@ export interface ProfileSourcesState {
   warnings: string[];
   /** True while files of the folder are still being imported in the background. */
   importing?: boolean;
+  /** The resume PDF an agent is converting into the profile, or the last conversion's outcome; null before any. */
+  conversion?: ResumeConversion | null;
+}
+/**
+ * Which file the upload imports the profile from: the LinkedIn export, a
+ * resume data file, or any resume PDF an agent converts.
+ */
+export type ProfileSourceChoice = "linkedin" | "data" | "resume";
+/**
+ * A resume PDF being converted into the profile. `extracting` reads its text,
+ * `converting` asks the agent to structure that text, `fallback` asks it to
+ * read the PDF itself after the text attempt failed. `done` saved the
+ * profile, with `warnings` for what it left out; `failed` keeps the saved
+ * profile unchanged and gives the reason.
+ */
+export interface ResumeConversion {
+  id: string;
+  file: string;
+  phase: "extracting" | "converting" | "fallback" | "done" | "failed";
+  error: string | null;
+  warnings: string[];
+  startedAt: string;
 }
 /**
  * One uploaded file. `added` saved a data file as the profile or copied a PDF
  * into the profile folder; `unchanged` found the same PDF there already;
+ * `converting` started an agent that turns a resume PDF into the profile;
  * `replace_required` saved nothing because it would replace the saved profile
- * (imported from `replaces`) and `replace` was not set.
+ * (imported from `replaces`) and `replace` was not set. `warnings` explain a
+ * choice the upload made, such as importing a LinkedIn export chosen as a resume.
  */
-export interface UploadResult { file: string; kind: "pdf" | "data"; status: "added" | "unchanged" | "replace_required"; replaces?: string }
+export interface UploadResult { file: string; kind: "pdf" | "data"; status: "added" | "unchanged" | "converting" | "replace_required"; replaces?: string; warnings?: string[] }

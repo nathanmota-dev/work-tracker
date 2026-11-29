@@ -15,6 +15,7 @@ import { handleRankings } from "../rankings/http.ts";
 import { handleAts } from "../ats/http.ts";
 import { handleGates } from "../gates/http.ts";
 import { handleProfileSources } from "../profile/http.ts";
+import { ResumeConversionService } from "../profile/convert/service.ts";
 import { handleCompanyResearch } from "../company-research/http.ts";
 import { handleVariants } from "../variants/http.ts";
 import { VariantService } from "../variants/service.ts";
@@ -34,6 +35,7 @@ vi.mock("../rankings/http.ts", () => ({ handleRankings: vi.fn() }));
 vi.mock("../ats/http.ts", () => ({ handleAts: vi.fn() }));
 vi.mock("../gates/http.ts", () => ({ handleGates: vi.fn() }));
 vi.mock("../profile/http.ts", () => ({ handleProfileSources: vi.fn() }));
+vi.mock("../profile/convert/service.ts", () => ({ ResumeConversionService: vi.fn() }));
 vi.mock("../company-research/http.ts", () => ({ handleCompanyResearch: vi.fn() }));
 vi.mock("../variants/http.ts", () => ({ handleVariants: vi.fn() }));
 vi.mock("../variants/service.ts", () => ({ VariantService: vi.fn() }));
@@ -171,13 +173,22 @@ test("serves the requirement gates through their handler with the broadcaster", 
   }
 });
 
-test("serves the profile sources through their handler with the broadcaster", async () => {
+test("serves the profile sources with one conversion service sharing the preparation execution slot", async () => {
   vi.mocked(handleProfileSources).mockResolvedValue(ok);
+  const slot = {};
+  const context = { acp, broadcast, preparation: { slot } as unknown as PreparationService };
   for (const path of ["/api/profile-sources", "/api/profile-sources/import", "/api/profile-sources/upload"]) {
     const req = new Request(`http://localhost${path}`);
-    expect(await routeApi(path, req, { acp, broadcast })).toBe(ok);
-    expect(handleProfileSources).toHaveBeenLastCalledWith(path, req, broadcast);
+    expect(await routeApi(path, req, context)).toBe(ok);
+    expect(handleProfileSources).toHaveBeenLastCalledWith(path, req, broadcast, expect.any(ResumeConversionService));
   }
+  expect(ResumeConversionService).toHaveBeenCalledOnce();
+  const [shared, notify, blocked] = vi.mocked(ResumeConversionService).mock.calls[0]!;
+  expect([shared, notify, blocked!()]).toEqual([slot, broadcast, false]);
+  vi.mocked(chromeLoginOpening).mockReturnValueOnce(true);
+  expect(blocked!()).toBe(true);
+  vi.mocked(integrationTesting).mockReturnValueOnce(true);
+  expect(blocked!()).toBe(true);
 });
 
 test("serves resume variants with one service sharing the preparation execution slot", async () => {
