@@ -37,6 +37,28 @@ test("creates, updates and deletes an interview and announces each change", asyn
   expect(broadcast).toHaveBeenCalledTimes(3);
 });
 
+const durations = () => d.query("SELECT id, duration_minutes FROM interviews ORDER BY id").all();
+
+test("stores a duration, keeps it when an update leaves it out and clears it with null", async () => {
+  const { id } = await (await call("create", { company: "Acme", scheduled_at: "2026-10-20T15:30:00.000Z", duration_minutes: 90 })).json() as { id: number };
+  expect(durations()).toEqual([{ id, duration_minutes: 90 }]);
+  expect((await call("update", { id, company: "Acme", status: "done" })).status).toBe(200);
+  expect(durations()).toEqual([{ id, duration_minutes: 90 }]);
+  expect((await call("update", { id, company: "Acme", duration_minutes: 30 })).status).toBe(200);
+  expect(durations()).toEqual([{ id, duration_minutes: 30 }]);
+  expect((await call("update", { id, company: "Acme", duration_minutes: null })).status).toBe(200);
+  expect(durations()).toEqual([{ id, duration_minutes: null }]);
+  const { id: plain } = await (await call("create", { company: "Plain" })).json() as { id: number };
+  expect(durations()).toContainEqual({ id: plain, duration_minutes: null });
+});
+
+test.each([14, 1441, 45.5, "60"])("rejects the duration %j", async (duration_minutes) => {
+  const response = await call("create", { company: "Acme", duration_minutes });
+  expect(response.status).toBe(400);
+  expect(await response.json()).toEqual({ error: "Duration must be a whole number of minutes from 15 to 1440." });
+  expect(rows()).toEqual([]);
+});
+
 test.each([
   [{ company: " " }, "Company is required."],
   [{ company: "Acme", status: "lost" }, "Status must be one of scheduled, done, closed, cancelled."],

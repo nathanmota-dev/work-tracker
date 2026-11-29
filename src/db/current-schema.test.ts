@@ -30,6 +30,16 @@ test("adds the deadline columns to an older workspace", () => {
     "ALTER TABLE applications ADD COLUMN deadline TEXT",
   ]);
 });
+test("adds the interview duration to an older workspace", () => {
+  const d = databaseDouble();
+  const existing = ALL_COLUMN_MIGRATIONS.flatMap((migrations) => Object.values(migrations)).flatMap((columns) => Object.keys(columns));
+  d.statement.all.mockReturnValue(existing.filter((c) => c !== "duration_minutes").map((name) => ({ name })));
+  ensureCurrentSchema(d.asDatabase);
+  const sql = d.exec.mock.calls.map(([statement]) => String(statement));
+  expect(sql.filter((statement) => statement.startsWith("ALTER TABLE"))).toEqual([
+    "ALTER TABLE interviews ADD COLUMN duration_minutes INTEGER",
+  ]);
+});
 test("keeps an existing budget row", () => {
   const d = databaseDouble();
   d.statement.get.mockReturnValue({ 1: 1 });

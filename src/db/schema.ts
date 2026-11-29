@@ -330,6 +330,10 @@ export const COLUMN_MIGRATIONS: Record<string, Record<string, string>> = {
     idempotency_key: "TEXT",
     review_reason: "TEXT CHECK (review_reason IN ('missing_job', 'unknown_status', 'missing_stage', 'duplicate_job'))",
   },
+  interviews: {
+    // Length shown on the calendar; NULL means the default hour.
+    duration_minutes: "INTEGER",
+  },
 };
 
 // These depend on additive application columns and must run after migrations.

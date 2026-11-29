@@ -181,7 +181,7 @@ export const queries = {
   interviews() {
     return db()
       .query(`
-        SELECT id, company, scheduled_at, stage, status, notes
+        SELECT id, company, scheduled_at, stage, status, notes, duration_minutes
         FROM interviews ORDER BY datetime(scheduled_at) ASC
       `)
       .all();
