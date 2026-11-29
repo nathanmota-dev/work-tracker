@@ -3,6 +3,7 @@ import reactHooks from "eslint-plugin-react-hooks";
 import { defineConfig, globalIgnores } from "eslint/config";
 import globals from "globals";
 import tseslint from "typescript-eslint";
+import layers from "./scripts/ci/layers.json" with { type: "json" };
 
 export default defineConfig(
   globalIgnores([
@@ -16,6 +17,8 @@ export default defineConfig(
     "test-results/**",
     "base/**",
     "src/version.gen.ts",
+    // Registry code copied as-is (layers.json `vendored`): updated with its CLI, not hand-edited.
+    ...layers.frontend.vendored.map((file) => `web/${file}`),
   ]),
   js.configs.recommended,
   tseslint.configs.recommended,

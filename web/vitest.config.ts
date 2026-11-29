@@ -3,7 +3,8 @@ import react from "@vitejs/plugin-react"
 import { defineConfig } from "vitest/config"
 import layers from "../scripts/ci/layers.json" with { type: "json" }
 
-const { coverage } = layers.frontend
+// Vendored registry code (layers.json `vendored`) is type-checked but not measured.
+const { coverage, vendored } = layers.frontend
 
 export default defineConfig({
   root: fileURLToPath(new URL(".", import.meta.url)),
@@ -23,7 +24,7 @@ export default defineConfig({
       reportsDirectory: fileURLToPath(new URL(`../${coverage.reportsDirectory}`, import.meta.url)),
       reporter: ["text", "html", "json", "json-summary"],
       include: coverage.include,
-      exclude: coverage.exclude,
+      exclude: [...coverage.exclude, ...vendored],
     },
   },
 })

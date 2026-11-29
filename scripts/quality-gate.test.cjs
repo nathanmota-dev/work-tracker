@@ -79,6 +79,33 @@ describe("coverage scope", () => {
   });
 });
 
+describe("vendored code", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "quality-gate-vendored-"));
+  after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const vendored = `web/${common.LAYERS.frontend.vendored[0]}`;
+  const own = "web/src/lib/own.ts";
+  const oversized = Array.from({ length: 400 }, (_, index) => `export const value${index} = ${index};`).join("\n");
+  for (const file of [vendored, own]) {
+    fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+    fs.writeFileSync(path.join(root, file), oversized);
+  }
+
+  it("recognises only the listed frontend files", () => {
+    assert.ok(common.isVendoredFile("frontend", vendored));
+    assert.ok(!common.isVendoredFile("frontend", own));
+    assert.ok(!common.isVendoredFile("frontend", vendored.slice("web/".length)));
+    assert.ok(!common.isVendoredFile("backend", vendored));
+  });
+
+  it("leaves vendored files out of production files, sizes and the coverage scope", () => {
+    assert.deepEqual(common.productionFiles("frontend", root), [own]);
+    assert.deepEqual(gate.expectedCoverageFiles("frontend", root), [own]);
+    const sizes = gate.collectSizes("frontend", POLICY, root);
+    assert.equal(sizes.scannedFiles, 1);
+    assert.deepEqual(sizes.oversizedFiles, [{ filePath: own, lineCount: 400 }]);
+  });
+});
+
 describe("duplication and lint", () => {
   it("blocks higher duplication ratios and more fragments", () => {
     const current = layer({ duplication: { duplicatedLines: 30, totalLines: 1000, fragments: 3 } });

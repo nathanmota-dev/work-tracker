@@ -84,14 +84,25 @@ function walkFiles(root, repositoryRoot = REPOSITORY_ROOT) {
   return files;
 }
 
-/** Production source files of a layer: no tests, benchmarks, declarations or generated code. */
+/**
+ * Third-party code a registry copied into the layer (`vendored` in layers.json,
+ * relative to the coverage root). It is type-checked, but never measured or gated.
+ */
+function isVendoredFile(layer, relativePath) {
+  const { coverage, vendored = [] } = LAYERS[assertLayer(layer)];
+  const prefix = coverage.root === "." ? "" : `${coverage.root}/`;
+  return relativePath.startsWith(prefix) && vendored.includes(relativePath.slice(prefix.length));
+}
+
+/** Production source files of a layer: no tests, benchmarks, declarations, generated or vendored code. */
 function productionFiles(layer, repositoryRoot = REPOSITORY_ROOT) {
   return LAYERS[assertLayer(layer)].sourceRoots
     .flatMap((root) => walkFiles(root, repositoryRoot))
     .filter((file) => SOURCE_EXTENSIONS.has(path.extname(file))
       && !isTestFile(file)
       && !isDeclarationFile(file)
-      && !isGeneratedFile(file))
+      && !isGeneratedFile(file)
+      && !isVendoredFile(layer, file))
     .sort((left, right) => left.localeCompare(right));
 }
 
@@ -194,6 +205,7 @@ module.exports = {
   isDeclarationFile,
   isGeneratedFile,
   isTestFile,
+  isVendoredFile,
   markdownEscape,
   productionFiles,
   provenancePath,

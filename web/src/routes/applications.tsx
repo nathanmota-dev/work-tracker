@@ -23,6 +23,7 @@ import {
   originLabel,
   phaseLabel,
 } from "@/components/application-list"
+import { LayoutToggle, type LayoutOption } from "@/components/layout-toggle"
 import { useApplicationBoard } from "@/hooks/use-application-board"
 import { useApi, text, type Row } from "@/lib/api"
 import {
@@ -32,7 +33,6 @@ import {
 } from "@/lib/application-journey"
 import { openApply } from "@/lib/preparation"
 import { useWorkspaceState } from "@/lib/workspace-state"
-import { cn } from "@/lib/utils"
 
 function ApplicationDetailsSheet({
   selected,
@@ -71,32 +71,10 @@ function ApplicationDetailsSheet({
   )
 }
 
-/** Cards or board, as a segmented pill next to the page actions. */
-function LayoutToggle({ value, onChange }: { value: "list" | "board"; onChange: (value: "list" | "board") => void }) {
-  const option = (key: "list" | "board", label: string, Icon: typeof LayoutGrid) => (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={value === key}
-      aria-label={label}
-      title={label}
-      onClick={() => onChange(key)}
-      className={cn(
-        "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs text-muted-foreground transition-colors hover:text-foreground",
-        value === key && "bg-background text-foreground shadow-sm",
-      )}
-    >
-      <Icon className="size-3.5" />
-      {label}
-    </button>
-  )
-  return (
-    <div role="radiogroup" aria-label="Applications layout" className="inline-flex items-center rounded-full border bg-muted/50 p-0.5">
-      {option("list", "Cards", LayoutGrid)}
-      {option("board", "Board", Columns3)}
-    </div>
-  )
-}
+const LAYOUTS: LayoutOption<"list" | "board">[] = [
+  { value: "list", label: "Cards", icon: LayoutGrid },
+  { value: "board", label: "Board", icon: Columns3 },
+]
 
 /** Preparation queue, follow-ups due and quiet applications, each shown only when it has items. */
 function ApplicationBanners() {
@@ -136,7 +114,7 @@ export function ApplicationsPage() {
       description="Every application, from first draft to the final stage."
       actions={
         <>
-          <LayoutToggle value={layout} onChange={(view) => update({ view })} />
+          <LayoutToggle label="Applications layout" options={LAYOUTS} value={layout} onChange={(view) => update({ view })} />
           {layout === "board" && (
             <Button
               size="sm"

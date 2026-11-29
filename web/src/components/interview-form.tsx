@@ -7,6 +7,7 @@ import { DateTimePicker } from "@/components/ui/date-picker"
 import { Textarea } from "@/components/ui/textarea"
 import { SelectControl } from "@/components/ui/select-control"
 import { request, type Row } from "@/lib/api"
+import type { InterviewStart } from "@/lib/interview-calendar"
 
 export const INTERVIEW_STAGES: [string, string][] = [
   ["recruiter", "Recruiter screen"], ["technical", "Technical"], ["hiring-manager", "Hiring manager"],
@@ -26,10 +27,13 @@ function localInput(value: unknown) {
 
 type Draft = { company: string; when: string; stage: string; status: string; notes: string }
 
-/** Adds or edits an interview by hand; the agent's interviews use the same fields. */
-export function InterviewForm({ interview, onClose, onSaved }: { interview?: Row; onClose: () => void; onSaved: () => void }) {
+/**
+ * Adds or edits an interview by hand; the agent's interviews use the same fields.
+ * `start` comes from a calendar slot: it fills the date and sets the new interview's length.
+ */
+export function InterviewForm({ interview, start, onClose, onSaved }: { interview?: Row; start?: InterviewStart; onClose: () => void; onSaved: () => void }) {
   const [draft, setDraft] = useState<Draft>(() => ({
-    company: String(interview?.company ?? ""), when: localInput(interview?.scheduled_at),
+    company: String(interview?.company ?? ""), when: localInput(interview?.scheduled_at ?? start?.when),
     stage: String(interview?.stage ?? "technical"), status: String(interview?.status ?? "scheduled"), notes: String(interview?.notes ?? ""),
   }))
   const { busy, error, submit } = useSubmit()
@@ -46,7 +50,7 @@ export function InterviewForm({ interview, onClose, onSaved }: { interview?: Row
       onClose={onClose}
       onSubmit={() => void submit(async () => {
         await request(`interviews/${interview ? "update" : "create"}`, {
-          ...(interview ? { id: interview.id } : {}), company: draft.company, stage: draft.stage, status: draft.status, notes: draft.notes,
+          ...(interview ? { id: interview.id } : start ? { duration_minutes: start.durationMinutes } : {}), company: draft.company, stage: draft.stage, status: draft.status, notes: draft.notes,
           scheduled_at: draft.when ? new Date(draft.when).toISOString() : null,
         })
         onSaved()
