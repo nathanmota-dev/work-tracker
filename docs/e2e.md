@@ -95,6 +95,7 @@ breadcrumb, view-specific content and reload. New sidebar entries require tests.
 All data-backed views also exercise failed loading and retry. Search errors are
 exercised through MCP. Shell tests cover the root redirect, collapsed sidebar,
 command palette, keyboard selection, history and a narrow window/PDF tabs.
+`resume-import.spec.ts` keeps the Resume PDF source off until the synthetic agent passes its test, then imports a generated resume PDF through the `work-tracker-resume-import` skill after the replace confirmation (text attempt), imports another one whose text attempt writes nothing so the agent reads the PDF (fallback), and checks the converted profile, the folder and the base resume.
 `backend-recovery.spec.ts` kills the backend process during an agent run, checks
 the unavailable state, restarts it from the interface, and verifies that the run
 is shown as interrupted without a second prompt while navigation, live CLI
