@@ -1,4 +1,4 @@
-import { Archive, MoreHorizontal, Pencil } from "lucide-react"
+import { Archive, MoreHorizontal, Pencil, Trash2 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -33,9 +33,9 @@ function Thumbnail({ variant }: { variant: ResumeVariant }) {
   </div>
 }
 
-export type ResumeTileAction = "edit" | "archive"
+export type ResumeTileAction = "edit" | "archive" | "delete"
 
-/** Rename or archive a saved resume from its tile; none while it is generating. */
+/** Rename, archive or delete a saved resume from its tile; none while it is generating. */
 function TileMenu({ variant, onAction }: { variant: ResumeVariant; onAction: (action: ResumeTileAction, variant: ResumeVariant) => void }) {
   if (variant.status === "generating" || variant.status === "waiting_for_sign_in") return null
   return <DropdownMenu>
@@ -45,6 +45,7 @@ function TileMenu({ variant, onAction }: { variant: ResumeVariant; onAction: (ac
     <DropdownMenuContent align="end">
       <DropdownMenuItem onSelect={() => onAction("edit", variant)}><Pencil /> Edit details</DropdownMenuItem>
       {!variant.archivedAt && <DropdownMenuItem onSelect={() => onAction("archive", variant)}><Archive /> Archive</DropdownMenuItem>}
+      <DropdownMenuItem variant="destructive" onSelect={() => onAction("delete", variant)}><Trash2 className="text-destructive" /> Delete</DropdownMenuItem>
     </DropdownMenuContent>
   </DropdownMenu>
 }

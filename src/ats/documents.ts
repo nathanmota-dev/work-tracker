@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import type { Database } from "../db/sqlite.ts";
+import { SAVED_RESUME } from "../preparation/types.ts";
 
 /**
  * A resume the ATS score reads: a ready saved variant, the base preview of the
@@ -35,9 +36,9 @@ export function documentsToScore(d: Database, baseVersion: () => string | null):
   return base ? [scored(`base:${version}`, "base", null, "Base resume", base.text)] : [];
 }
 
-/** The job's latest tailored document version; documents made from a saved resume are that resume. */
+/** The job's latest tailored document version; documents made from a saved resume (even one deleted since) are that resume. */
 export function tailoredDocument(d: Database, jobId: number): ScoredDocument | null {
   const row = d.query(`SELECT v.id, p.text FROM document_versions v JOIN pdf_artifacts p ON p.id = v.id JOIN application_runs r ON r.id = v.run_id
-    WHERE r.job_id = ? AND v.variant_id IS NULL ORDER BY v.rowid DESC LIMIT 1`).get(jobId) as { id: string; text: string } | undefined;
+    WHERE r.job_id = ? AND v.variant_id IS NULL AND r.provider <> ? ORDER BY v.rowid DESC LIMIT 1`).get(jobId, SAVED_RESUME) as { id: string; text: string } | undefined;
   return row ? scored(`document:${row.id}`, "document", null, "Tailored resume", row.text) : null;
 }

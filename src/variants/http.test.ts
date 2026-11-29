@@ -9,7 +9,7 @@ vi.mock("../profile/import.ts", () => ({ ensureProfileImported: vi.fn() }));
 vi.mock("../preparation/sources.ts", async original => ({ ...(await original<typeof import("../preparation/sources.ts")>()), sourcesConfig: vi.fn(() => ({ profileDir: "/profile" })) }));
 vi.mock("./import.ts", () => ({ importVariantPdf: vi.fn() }));
 
-const service = { list: vi.fn(), get: vi.fn(), generate: vi.fn(), regenerate: vi.fn(), update: vi.fn(), archive: vi.fn(), cancel: vi.fn(), latex: vi.fn(), saveLatex: vi.fn() };
+const service = { list: vi.fn(), get: vi.fn(), generate: vi.fn(), regenerate: vi.fn(), update: vi.fn(), archive: vi.fn(), delete: vi.fn(), cancel: vi.fn(), latex: vi.fn(), saveLatex: vi.fn() };
 const broadcast = vi.fn();
 const call = (path: string, body = '{"id":"v"}', method = "POST", query = "") =>
   handleVariants(`/api/${path}`, new Request(`http://local/api/${path}${query}`, { method, ...(method === "POST" ? { body } : {}) }), service as unknown as VariantService, broadcast);
@@ -27,6 +27,7 @@ test.each([
   ["resume-variants/regenerate", "regenerate", 202],
   ["resume-variants/update", "update", 200],
   ["resume-variants/archive", "archive", 200],
+  ["resume-variants/delete", "delete", 200],
   ["resume-variants/cancel", "cancel", 200],
   ["resume-variants/latex", "latex", 200],
   ["resume-variants/save-latex", "saveLatex", 200],

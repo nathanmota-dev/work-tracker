@@ -21,7 +21,7 @@ export function readyVariants(variants: ResumeVariant[] | undefined) {
   return (Array.isArray(variants) ? variants : []).filter(variant => variant.status === "ready" && !variant.archivedAt && variant.pdf)
     .sort((a, b) => roleOrder.indexOf(a.role) - roleOrder.indexOf(b.role))
 }
-export function variantAction(action: "generate" | "regenerate" | "update" | "archive" | "cancel" | "import", body: Record<string, unknown>) {
+export function variantAction(action: "generate" | "regenerate" | "update" | "archive" | "delete" | "cancel" | "import", body: Record<string, unknown>) {
   return request<ResumeVariant | { ok: true }>(`resume-variants/${action}`, body)
 }
 /** The saved resume's page, opened from its card in Resumes. */
