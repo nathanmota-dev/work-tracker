@@ -171,7 +171,7 @@ it("updates Apply after a diagnostic retry in Agent setup and links the matching
   })
   render(<ApplyPage />)
   const correction = await screen.findAllByRole("link", { name: "Correct opencode ACP" })
-  expect(correction[0]).toHaveAttribute("href", "#/launch?tab=setup&target=acp%2Fopencode")
+  expect(correction[0]).toHaveAttribute("href", "#/launch?tab=connection&target=acp%2Fopencode")
   await openStep("Resume")
   expect(screen.getByRole("button", { name: "Regenerate" })).toBeDisabled()
   blocked = false

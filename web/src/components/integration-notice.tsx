@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { agentSetupLink, correctionLink, diagnosticBlocks, integrationLabels, useIntegrations, type Target } from "@/lib/integrations"
+import { agentConnectionLink, correctionLink, diagnosticBlocks, integrationLabels, useIntegrations, type Target } from "@/lib/integrations"
 import { useOnboarding } from "@/lib/onboarding"
 
 /**
@@ -23,5 +23,5 @@ export function IntegrationNotice({ target, always = false, children }: { target
 export function AgentNotice({ children }: { children: ReactNode }) {
   const { status } = useOnboarding()
   if (!status || status.agentReady) return null
-  return <p className="text-sm text-muted-foreground">{children} <a className="underline" href={agentSetupLink()}>Test your agent</a>.</p>
+  return <p className="text-sm text-muted-foreground">{children} <a className="underline" href={agentConnectionLink()}>Test your agent</a>.</p>
 }

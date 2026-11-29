@@ -1,24 +1,18 @@
 import { useState } from "react"
-import { CheckCircle2, CircleAlert, CircleDashed, Loader2 } from "lucide-react"
+import { Loader2 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { IntegrationSettingsPanel } from "@/components/integration-settings"
+import { agentBadges as badges, DiagnosticChecks, type AgentState } from "@/components/agent-status"
 import { useApi } from "@/lib/api"
 import { diagnosticBlocks, useIntegrations, type IntegrationSettings, type Target } from "@/lib/integrations"
 import type { OnboardingStatus } from "@/lib/onboarding"
 
-type AgentState = "ready" | "failed" | "missing" | "untested"
 const agents: { target: Target; provider: string; name: string; blurb: string; hint: string }[] = [
   { target: "acp/claude-code", provider: "claude-code", name: "Claude Code", blurb: "Anthropic's coding agent, through its ACP adapter.", hint: "Install the Claude Code ACP adapter (claude-code-acp) and sign in to Claude Code once in a terminal." },
   { target: "acp/opencode", provider: "opencode", name: "opencode", blurb: "Open-source agent that works with many model providers.", hint: "Install opencode, then sign in to a provider with opencode auth login." },
 ]
-const badges: Record<AgentState, { label: string; className: string }> = {
-  ready: { label: "Ready", className: "border-transparent bg-emerald-500/15 text-emerald-700 dark:text-emerald-400" },
-  failed: { label: "Test failed", className: "border-transparent bg-destructive/10 text-destructive" },
-  missing: { label: "Not installed", className: "text-muted-foreground" },
-  untested: { label: "Not tested", className: "text-muted-foreground" },
-}
 
 function initialProvider(ready: string[]) {
   let stored = ""
@@ -42,8 +36,6 @@ function AgentCard({ agent, state, selected, onSelect }: { agent: typeof agents[
     </span>
   </button>
 }
-
-const checkIcon = (state: string) => state === "ready" ? CheckCircle2 : ["unverified", "skipped"].includes(state) ? CircleDashed : CircleAlert
 
 /**
  * Choose Claude Code or opencode and run its diagnostic. A passing test is
@@ -84,15 +76,7 @@ export function AgentStep({ status }: { status?: OnboardingStatus }) {
         </Button>
       </div>
       {stateOf(target) !== "ready" && <p className="text-xs leading-relaxed text-muted-foreground">{agent.hint}</p>}
-      {entry?.diagnostic && <ul aria-label="Diagnostic results" className="space-y-1.5 border-t pt-3 text-xs">
-        {entry.diagnostic.checks.map((check, index) => {
-          const Icon = checkIcon(check.state)
-          return <li key={index} className="flex gap-2">
-            <Icon aria-hidden className={cn("mt-px size-3.5 shrink-0", check.state === "ready" ? "text-emerald-600 dark:text-emerald-400" : diagnosticBlocks(check) ? "text-destructive" : "text-muted-foreground")} />
-            <span><span className="font-medium capitalize">{check.stage}</span> — {check.message}</span>
-          </li>
-        })}
-      </ul>}
+      {entry?.diagnostic && <DiagnosticChecks checks={entry.diagnostic.checks} className="border-t pt-3" />}
       {(integrations.error || integrations.testError) && <p role="alert" className="text-xs text-destructive">{integrations.testError || integrations.error}</p>}
     </div>
     <details className="text-sm" onToggle={event => setAdvanced(event.currentTarget.open)}>

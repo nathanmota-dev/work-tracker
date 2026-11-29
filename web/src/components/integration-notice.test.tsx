@@ -46,5 +46,5 @@ it("warns about the agent only while none passes its test", async () => {
   unmount()
   agentReady = false
   render(<AgentNotice>May stop early.</AgentNotice>)
-  expect(await screen.findByRole("link", { name: "Test your agent" })).toHaveAttribute("href", "#/launch?tab=setup")
+  expect(await screen.findByRole("link", { name: "Test your agent" })).toHaveAttribute("href", "#/launch?tab=connection")
 })

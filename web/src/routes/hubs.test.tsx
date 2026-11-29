@@ -21,7 +21,7 @@ vi.mock("./recruiters", async () => ({
 vi.mock("./outreach", async () => ({ OutreachPage: await page("Outreach", "Follow-ups content") }))
 vi.mock("./search", async () => ({ SearchPage: await page("Find people", "People search") }))
 vi.mock("@/components/agent-preferences", async () => ({ useAgentPreferences: () => ({}), AgentPreferences: await page("Agent preferences", "Preferences content") }))
-vi.mock("@/components/integration-settings", async () => ({ IntegrationSettingsPanel: await page("Agent connection", "Connection content") }))
+vi.mock("@/components/agent-connection", async () => ({ AgentConnection: await page("Agent connection", "Connection content") }))
 vi.mock("./activity", async () => ({ ActivityPage: await page("Activity", "History content") }))
 vi.mock("@/components/deal-breakers", () => ({ DealBreakers: () => <div>Deal-breakers configuration</div> }))
 vi.mock("@/components/agent-indicator", () => ({ AgentIndicator: () => null }))
@@ -31,6 +31,7 @@ describe("hub search parameters", () => {
     expect(validateWorkspaceSearch("contacts", { tab: "people", keywords: "Engineer", company: "Acme" })).toMatchObject({ tab: "people", keywords: "Engineer", company: "Acme" })
     expect(validateWorkspaceSearch("profile", { tab: "answers", field: "email", returnTo: "/apply?jobId=1" })).toEqual({ tab: "answers", field: "email", returnTo: "/apply?jobId=1" })
     expect(validateWorkspaceSearch("launch", { tab: "history", target: "acp/opencode" })).toEqual({ tab: "history", target: "acp/opencode" })
+    expect(validateWorkspaceSearch("launch", { tab: "connection" })).toMatchObject({ tab: "connection" })
     expect(validateWorkspaceSearch("profile", { tab: "deal-breakers" })).toMatchObject({ tab: "deal-breakers" })
   })
 })
@@ -39,7 +40,7 @@ describe("hub layout", () => {
   it.each([
     [ContactsHub, "Contacts", "People", ["Recruiters"]],
     [ProfileHub, "Profile", "Profile", []],
-    [AgentHub, "Agent", "Setup", ["Agent preferences", "Agent connection"]],
+    [AgentHub, "Agent", "Preferences", ["Agent preferences"]],
   ] as const)("renders one page with its sections stacked inside it", (Hub, title, tab, sections) => {
     render(<Hub />)
     const headings = screen.getAllByRole("heading", { level: 1 })
@@ -65,6 +66,17 @@ describe("hub layout", () => {
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1)
     fireEvent.mouseDown(screen.getByRole("tab", { name: "Find people" }))
     expect(screen.getByText("People search")).toBeInTheDocument()
+  })
+
+  it("splits the agent into preferences, connection and history tabs", () => {
+    render(<AgentHub />)
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Preferences", "Connection", "History"])
+    expect(screen.getByText("Preferences content")).toBeInTheDocument()
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Connection" }))
+    expect(screen.getByText("Connection content")).toBeInTheDocument()
+    expect(screen.queryByText("Preferences content")).not.toBeInTheDocument()
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "History" }))
+    expect(screen.getByText("History content")).toBeInTheDocument()
   })
 
   it("opens on the profile and keeps questions, LinkedIn and deal-breakers as tabs", () => {

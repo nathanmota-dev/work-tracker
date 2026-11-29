@@ -11,7 +11,7 @@ import { RecruiterActions, RecruitersPage, useRecruiterSync } from "./recruiters
 import { OutreachPage } from "./outreach"
 import { SearchPage } from "./search"
 import { AgentPreferences, useAgentPreferences } from "@/components/agent-preferences"
-import { IntegrationSettingsPanel } from "@/components/integration-settings"
+import { AgentConnection } from "@/components/agent-connection"
 import { ActivityPage } from "./activity"
 
 /** One page whose tabs, kept in the URL, show other pages as its sections. */
@@ -84,12 +84,7 @@ export function ProfileHub() {
 /** The agent skills run with; skills themselves start from the screen they belong to. */
 function AgentSetup() {
   const preferences = useAgentPreferences()
-  return (
-    <div className="grid items-start gap-4 lg:grid-cols-2">
-      <AgentPreferences preferences={preferences} />
-      <IntegrationSettingsPanel scope="acp" />
-    </div>
-  )
+  return <div className="max-w-5xl"><AgentPreferences preferences={preferences} /></div>
 }
 
 export function AgentHub() {
@@ -98,10 +93,10 @@ export function AgentHub() {
       path="launch"
       title="Agent"
       description="Choose and test the agent that runs your skills, and review what it has done."
-      tabs={[["setup", "Setup"], ["history", "History"]]}
+      tabs={[["setup", "Preferences"], ["connection", "Connection"], ["history", "History"]]}
       aside={<AgentIndicator />}
     >
-      {(tab) => tab === "history" ? <ActivityPage /> : <AgentSetup />}
+      {(tab) => tab === "history" ? <ActivityPage /> : tab === "connection" ? <AgentConnection /> : <AgentSetup />}
     </Hub>
   )
 }

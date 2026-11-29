@@ -165,7 +165,7 @@ it("uses route defaults for invalid URLs in Jobs, Search, Apply and Agent", asyn
   await go(router, "/apply?jobId=-2&applicationId=oops&pdfTab=bad")
   expect(await screen.findByRole("link", { name: "Open the Jobs shortlist" })).toBeInTheDocument()
   await go(router, "/launch?tab=console")
-  expect(await screen.findByRole("tab", { name: "Setup" })).toHaveAttribute("aria-selected", "true")
+  expect(await screen.findByRole("tab", { name: "Preferences" })).toHaveAttribute("aria-selected", "true")
 })
 
 it("redirects legacy job search links to Discover opportunities and preserves criteria on return", async () => {
