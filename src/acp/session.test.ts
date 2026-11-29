@@ -92,6 +92,14 @@ describe("buildSkillPrompt — job-ranking", () => {
   });
 });
 
+describe("buildSkillPrompt — resume-import", () => {
+  test("points at the manifest and forbids inventing anything", () => {
+    const prompt = buildSkillPrompt("resume-import", { manifestPath: "/home/imports/c1/manifest-text.json" });
+    expect(prompt).toContain('work-tracker-resume-import skill. Read the manifest at "/home/imports/c1/manifest-text.json" and write only its resultPath.');
+    expect(prompt).toContain("never invent, infer, summarize or translate anything");
+  });
+});
+
 describe("buildSkillPrompt — requirements-check", () => {
   test("names the jobs, asks for quotes and never removes a job", () => {
     const prompt = buildSkillPrompt("work-tracker-requirements-check", { jobIds: " 3,5 " });

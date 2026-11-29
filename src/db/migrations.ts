@@ -4,6 +4,7 @@ import { MIGRATION_TABLES_SQL, SCHEMA_VERSION } from "./schema.ts";
 import { ensureCurrentSchema } from "./current-schema.ts";
 import { snapshotDatabase } from "./snapshot.ts";
 import { backfillJourney, verifyJourney } from "./journey-backfill.ts";
+import { allowResumeSource } from "./resume-profile-schema.ts";
 
 /**
  * One explicit step in the schema history.
@@ -97,6 +98,14 @@ export const MIGRATIONS: readonly Migration[] = [
   { version: 25, name: "profile resume", up: ensureCurrentSchema },
   // Additive: no saved resume has been deleted yet.
   { version: 26, name: "deleted saved resumes", up: ensureCurrentSchema },
+  // Rebuilds profile_identity to accept the `resume` source kind; every row and value is kept.
+  {
+    version: 27, name: "any resume source",
+    up: (d) => {
+      ensureCurrentSchema(d);
+      allowResumeSource(d);
+    },
+  },
 ];
 
 /** Keeps pre-triage jobs in the shortlist; very old workspaces may lack `scouted_at`. */

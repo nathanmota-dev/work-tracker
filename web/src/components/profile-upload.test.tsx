@@ -2,41 +2,71 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { beforeEach, expect, it, vi } from "vitest"
 import { ProfileUpload, fileSize } from "./profile-upload"
 import { request } from "@/lib/api"
-import { uploadProfileFile } from "@/lib/profile-sources"
+import { cancelConversion, dismissConversion, uploadProfileFile } from "@/lib/profile-sources"
 vi.mock("@/lib/api", () => ({ useApi: vi.fn(), request: vi.fn(), publish: vi.fn(), subscribe: vi.fn() }))
 
 const onUploaded = vi.fn()
+const agent = { provider: "claude-code", model: "sonnet" }
 const file = (name: string, text = "%PDF-1.7") => new File([text], name)
-const result = (file: string, status: string, kind = "pdf", replaces?: string) => ({ upload: { file, kind, status, ...(replaces && { replaces }) } })
-const choose = (...files: File[]) => fireEvent.change(screen.getByLabelText("Choose profile files"), { target: { files } })
+const result = (file: string, status: string, kind = "pdf", extra: Record<string, unknown> = {}) => ({ upload: { file, kind, status, ...extra } })
+const choose = (...files: File[]) => fireEvent.change(screen.getByLabelText("Choose profile file"), { target: { files } })
+const tab = (name: string) => screen.getByRole("tab", { name })
+const pick = (name: string) => fireEvent.mouseDown(tab(name), { button: 0 })
 const row = (name: string) => screen.getByText(name).closest("li")!
+const view = (props: Partial<Parameters<typeof ProfileUpload>[0]> = {}) => <ProfileUpload disabled={false} agentReady agent={agent} onUploaded={onUploaded} {...props} />
 beforeEach(() => { vi.mocked(request).mockReset(); onUploaded.mockClear() })
 
-it("sends each chosen file as base64 and lists added and known files", async () => {
-  vi.mocked(request).mockResolvedValueOnce(result("resume.pdf", "added")).mockResolvedValueOnce(result("linkedin.pdf", "unchanged"))
-  render(<ProfileUpload disabled={false} onUploaded={onUploaded} />)
-  expect(screen.getByLabelText("Choose profile files")).toHaveAttribute("accept", ".pdf,.json,application/pdf,application/json")
-  choose(file("resume.pdf"), file("linkedin.pdf"))
-  await waitFor(() => expect(row("linkedin.pdf")).toHaveTextContent("Already in your profile"))
-  expect(row("resume.pdf")).toHaveTextContent("0.0 KBUploaded")
+it("offers the three sources and uploads one LinkedIn export as base64", async () => {
+  vi.mocked(request).mockResolvedValueOnce(result("linkedin.pdf", "added")).mockResolvedValueOnce(result("linkedin.pdf", "unchanged"))
+  render(view())
+  expect(within(screen.getByRole("tablist", { name: "Import your profile from" })).getAllByRole("tab").map(item => item.textContent)).toEqual(["LinkedIn PDF", "Resume data", "Resume PDF"])
+  expect(tab("LinkedIn PDF")).toHaveAttribute("aria-selected", "true")
+  expect(screen.getByLabelText("Choose profile file")).toHaveAttribute("accept", ".pdf,application/pdf")
+  expect(screen.getByLabelText("Choose profile file")).not.toHaveAttribute("multiple")
+  choose(file("linkedin.pdf"), file("ignored.pdf"))
+  await waitFor(() => expect(row("linkedin.pdf")).toHaveTextContent("0.0 KBImported"))
+  expect(screen.queryByText("ignored.pdf")).toBeNull()
+  expect(request).toHaveBeenCalledWith("profile-sources/upload", { name: "linkedin.pdf", base64: btoa("%PDF-1.7"), source: "linkedin" })
+  choose(file("again.pdf"))
+  await waitFor(() => expect(screen.getAllByText("Already your profile")).toHaveLength(1))
   expect(screen.getByText("Completed: 2")).toBeInTheDocument()
-  expect(request).toHaveBeenNthCalledWith(1, "profile-sources/upload", { name: "resume.pdf", base64: btoa("%PDF-1.7") })
   expect(onUploaded).toHaveBeenCalledTimes(2)
   fireEvent.click(screen.getByRole("button", { name: "Clear all" }))
   expect(screen.queryByRole("region", { name: "Upload progress" })).toBeNull()
 })
 
+it("sends a resume PDF to the default agent and shows the notes of the upload", async () => {
+  vi.mocked(request).mockResolvedValueOnce(result("cv.pdf", "converting")).mockResolvedValueOnce(result("Profile.pdf", "added", "pdf", { warnings: ["This PDF is a LinkedIn export, so it was imported directly, without the agent."] }))
+  render(view())
+  pick("Resume PDF")
+  expect(screen.getByText("Upload your Resume PDF")).toBeInTheDocument()
+  expect(screen.getByText(/Any resume as a PDF; your default agent copies it into your profile/)).toBeInTheDocument()
+  choose(file("cv.pdf"))
+  await waitFor(() => expect(row("cv.pdf")).toHaveTextContent("Sent to your agent"))
+  expect(request).toHaveBeenCalledWith("profile-sources/upload", { name: "cv.pdf", base64: btoa("%PDF-1.7"), source: "resume", provider: "claude-code", model: "sonnet" })
+  choose(file("Profile.pdf"))
+  await waitFor(() => expect(row("Profile.pdf")).toHaveTextContent("This PDF is a LinkedIn export, so it was imported directly, without the agent."))
+})
+
+it("turns the resume PDF source off until an agent passes its test", () => {
+  render(view({ agentReady: false }))
+  expect(tab("Resume PDF")).toBeDisabled()
+  expect(screen.getByRole("link", { name: "Test your agent" })).toHaveAttribute("href", "#/launch?tab=connection")
+})
+
 it("asks on the file before replacing the profile source, and drops it when declined", async () => {
-  vi.mocked(request).mockResolvedValueOnce(result("resume-data.json", "replace_required", "data", "Profile.pdf")).mockResolvedValueOnce(result("resume-data.json", "added", "data"))
-  render(<ProfileUpload disabled={false} onUploaded={onUploaded} />)
+  vi.mocked(request).mockResolvedValueOnce(result("mine.json", "replace_required", "data", { replaces: "Profile.pdf" })).mockResolvedValueOnce(result("mine.json", "added", "data"))
+  render(view())
+  pick("Resume data")
+  expect(screen.getByLabelText("Choose profile file")).toHaveAttribute("accept", ".json,application/json")
   choose(file("mine.json", "{}"))
   expect(await screen.findByRole("alertdialog", { name: "Replace profile source" })).toBeInTheDocument()
   expect(row("mine.json")).toHaveTextContent("Your profile was imported from Profile.pdf. Replace it with this file? Your whole profile is replaced, including the changes you made in Profile, and your base resume is rebuilt.")
   expect(onUploaded).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole("button", { name: "Replace" }))
-  await waitFor(() => expect(row("mine.json")).toHaveTextContent("Uploaded"))
-  expect(request).toHaveBeenLastCalledWith("profile-sources/upload", { name: "mine.json", base64: btoa("{}"), replace: true })
-  vi.mocked(request).mockResolvedValueOnce(result("resume-data.json", "replace_required", "data"))
+  await waitFor(() => expect(row("mine.json")).toHaveTextContent("Imported"))
+  expect(request).toHaveBeenLastCalledWith("profile-sources/upload", { name: "mine.json", base64: btoa("{}"), source: "data", replace: true })
+  vi.mocked(request).mockResolvedValueOnce(result("other.json", "replace_required", "data"))
   choose(file("other.json", "{}"))
   await waitFor(() => expect(row("other.json")).toHaveTextContent("Your profile was imported from another file."))
   fireEvent.click(screen.getByRole("button", { name: "Keep current" }))
@@ -44,24 +74,24 @@ it("asks on the file before replacing the profile source, and drops it when decl
   expect(request).toHaveBeenCalledTimes(3)
 })
 
-it("reports each failed or unsupported file and continues with the others", async () => {
-  vi.mocked(request).mockRejectedValueOnce(new Error("bad.pdf is not a PDF.")).mockResolvedValueOnce(result("ok.pdf", "added"))
-  render(<ProfileUpload disabled={false} onUploaded={onUploaded} />)
-  choose(file("notes.txt", "x"), file("bad.pdf", "x"), file("ok.pdf"))
-  await waitFor(() => expect(row("ok.pdf")).toHaveTextContent("Uploaded"))
-  expect(row("bad.pdf")).toHaveTextContent("bad.pdf is not a PDF.")
-  expect(row("notes.txt")).toHaveTextContent("Choose a PDF or a .json resume data file.")
-  fireEvent.click(within(row("notes.txt")).getByRole("button", { name: "Remove notes.txt from the list" }))
-  expect(screen.queryByText("notes.txt")).toBeNull()
+it("reports a failed upload or a file that does not match the source", async () => {
+  vi.mocked(request).mockRejectedValueOnce(new Error("bad.pdf is not a PDF."))
+  render(view())
+  choose(file("notes.json", "{}"))
+  expect(row("notes.json")).toHaveTextContent("Choose your LinkedIn PDF.")
+  choose(file("bad.pdf", "x"))
+  await waitFor(() => expect(row("bad.pdf")).toHaveTextContent("bad.pdf is not a PDF."))
+  fireEvent.click(within(row("notes.json")).getByRole("button", { name: "Remove notes.json from the list" }))
+  expect(screen.queryByText("notes.json")).toBeNull()
   choose()
-  expect(request).toHaveBeenCalledTimes(2)
+  expect(request).toHaveBeenCalledOnce()
 })
 
-it("opens the file picker from the drop zone, uploads dropped files and ignores both when disabled", async () => {
+it("opens the file picker from the drop zone, uploads a dropped file and ignores both when disabled", async () => {
   vi.mocked(request).mockResolvedValue(result("dropped.pdf", "added"))
-  const { rerender } = render(<ProfileUpload disabled={false} onUploaded={onUploaded} />)
+  const { rerender } = render(view())
   const click = vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(() => {})
-  const zone = screen.getByRole("button", { name: "Upload profile files" })
+  const zone = screen.getByRole("button", { name: "Upload your LinkedIn PDF" })
   fireEvent.click(zone)
   fireEvent.keyDown(zone, { key: "Enter" })
   fireEvent.keyDown(zone, { key: "a" })
@@ -69,8 +99,8 @@ it("opens the file picker from the drop zone, uploads dropped files and ignores 
   fireEvent.dragOver(zone)
   fireEvent.dragLeave(zone)
   fireEvent.drop(zone, { dataTransfer: { files: [file("dropped.pdf")] } })
-  await waitFor(() => expect(row("dropped.pdf")).toHaveTextContent("Uploaded"))
-  rerender(<ProfileUpload disabled onUploaded={onUploaded} />)
+  await waitFor(() => expect(row("dropped.pdf")).toHaveTextContent("Imported"))
+  rerender(view({ disabled: true }))
   expect(zone).toHaveAttribute("aria-disabled", "true")
   fireEvent.click(zone)
   fireEvent.keyDown(zone, { key: " " })
@@ -79,10 +109,16 @@ it("opens the file picker from the drop zone, uploads dropped files and ignores 
   expect(request).toHaveBeenCalledOnce()
 })
 
-it("formats sizes and uploads one file through the helper", async () => {
+it("formats sizes and calls the upload and conversion endpoints through the helpers", async () => {
   expect(fileSize(2048)).toBe("2.0 KB")
   expect(fileSize(3 * 1024 * 1024)).toBe("3.0 MB")
-  vi.mocked(request).mockResolvedValueOnce(result("a.pdf", "added"))
-  await uploadProfileFile(file("a.pdf"), true)
-  expect(request).toHaveBeenCalledWith("profile-sources/upload", { name: "a.pdf", base64: btoa("%PDF-1.7"), replace: true })
+  vi.mocked(request).mockResolvedValue(result("a.pdf", "added"))
+  await uploadProfileFile(file("a.pdf"), "linkedin", { replace: true, agent })
+  expect(request).toHaveBeenCalledWith("profile-sources/upload", { name: "a.pdf", base64: btoa("%PDF-1.7"), source: "linkedin", replace: true })
+  await uploadProfileFile(file("a.pdf"), "resume", { agent: { provider: "opencode" } })
+  expect(request).toHaveBeenLastCalledWith("profile-sources/upload", { name: "a.pdf", base64: btoa("%PDF-1.7"), source: "resume", provider: "opencode" })
+  await cancelConversion()
+  expect(request).toHaveBeenLastCalledWith("profile-sources/conversion/cancel", {})
+  await dismissConversion()
+  expect(request).toHaveBeenLastCalledWith("profile-sources/conversion/dismiss", {})
 })

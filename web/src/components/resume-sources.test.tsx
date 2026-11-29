@@ -38,7 +38,7 @@ it("names the profile file the base resume is built from and updates its PDF", a
 it("asks for a profile and missing tools before compiling", () => {
   state = { ...state, source: null, version: null, dependencies: [{ command: "latexmk", available: false }], warnings: ["profile.pdf: No summary."] }
   render(<ResumeSources />)
-  expect(screen.getByText(/Upload your resume data/)).toHaveTextContent("Upload your resume data (.json) or your LinkedIn PDF in Profile: your base resume is built from it.")
+  expect(screen.getByText(/Import your LinkedIn PDF/)).toHaveTextContent("Import your LinkedIn PDF, your resume data (.json) or any resume PDF in Profile: your base resume is built from it.")
   expect(screen.getByRole("link", { name: "Profile" })).toHaveAttribute("href", "#/profile")
   expect(screen.getByRole("button", { name: "Update base PDF" })).toBeDisabled()
   expect(screen.getByText(/Install these tools/)).toHaveTextContent("latexmk")
@@ -49,7 +49,7 @@ it("asks for a profile and missing tools before compiling", () => {
 it("on Base resume, shows only problems beside the PDF and puts its buttons in the PDF header", () => {
   state = { ...state, source: null, version: null, dependencies: [{ command: "latexmk", available: false }], warnings: ["profile.pdf: No summary."] }
   const view = render(<ResumeSources friendly leading={<button type="button">Toggle</button>} />)
-  expect(screen.getByText(/Upload your resume data/)).toBeInTheDocument()
+  expect(screen.getByText(/Import your LinkedIn PDF/)).toBeInTheDocument()
   expect(screen.getByText(/Install these tools/)).toHaveTextContent("latexmk")
   expect(screen.queryByText("profile.pdf: No summary.")).toBeNull()
   expect(screen.getByRole("button", { name: "Toggle" })).toBeInTheDocument()

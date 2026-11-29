@@ -3,12 +3,12 @@ import { PreparationError } from "./sources.ts";
 
 export type PreparationAgent = Pick<SessionManager, "run" | "cancel"> & Partial<Pick<SessionManager, "subscribe" | "isRunning">>;
 /** Who started the active execution, so each service only follows and cancels its own. */
-export type SlotOwner = "preparation" | "variant";
+export type SlotOwner = "preparation" | "variant" | "conversion";
 type Active = { id: string; owner: SlotOwner; controller: AbortController };
 
 /**
- * The single agent execution shared by Apply, the batch queue, Launch and resume
- * variants: one instance is injected into every service so they never run at once.
+ * The single agent execution shared by Apply, the batch queue, Launch, resume
+ * variants and resume conversions: one instance is injected into every service so they never run at once.
  */
 export class ExecutionSlot {
   private active: Active | null = null;
