@@ -1,20 +1,10 @@
 import { profileDate } from "./dates.ts";
-import { monthIndex } from "./linkedin/dates.ts";
 import { resumeSkills, skillGroups } from "../preparation/resume-skills.ts";
 import type { ProfileResume, ProjectEntry, ResumeEntry } from "./types.ts";
 import { objects, strings, text } from "./values.ts";
 
 type Data = Record<string, unknown>;
 const hidden = (item: Data) => ({ ...(Number.isSafeInteger(item.id) && { id: item.id as number }), ...(item.hidden === true && { hidden: true }) });
-
-/** Most recent first: current roles, then by start; entries without dates keep their order at the end. */
-function newestFirst(entries: ResumeEntry[]): ResumeEntry[] {
-  const key = (entry: ResumeEntry) => [entry.end === "Present" ? 1 : 0, monthIndex(entry.start) ?? -Infinity] as const;
-  return entries.map((entry, index) => ({ entry, index })).sort((a, b) => {
-    const [ac, as] = key(a.entry); const [bc, bs] = key(b.entry);
-    return bc - ac || bs - as || a.index - b.index;
-  }).map(item => item.entry);
-}
 
 const work = (item: Data): ResumeEntry => ({
   title: text(item.title) || text(item.position), organization: text(item.company) || text(item.name), start: profileDate(item.start ?? item.startDate),
@@ -31,12 +21,16 @@ const project = (item: Data): ProjectEntry => ({
   githubUrl: text(item.githubUrl), deployUrl: text(item.deployUrl), ...hidden(item),
 });
 
-/** The candidate's experience, education, projects and grouped skills as the profile lists them; nothing is written. */
+/**
+ * The candidate's experience, education, projects and grouped skills as the
+ * profile lists them, each section in its saved order (the order Profile
+ * edits); nothing is written.
+ */
 export function profileResume(data: Data | null): ProfileResume {
   const named = (entry: ResumeEntry) => !!(entry.organization || entry.title);
   return {
-    experience: newestFirst(objects(data?.work).map(work).filter(named)),
-    education: newestFirst(objects(data?.education).map(course).filter(named)),
+    experience: objects(data?.work).map(work).filter(named),
+    education: objects(data?.education).map(course).filter(named),
     projects: objects(data?.projects).map(project).filter(item => item.name),
     skills: skillGroups(resumeSkills(data)),
   };
