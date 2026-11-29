@@ -3,7 +3,7 @@ import type { Database } from "./sqlite.ts";
 /**
  * Profile resume (schema v25): the candidate's profile as the app keeps it,
  * imported from a resume data file, a LinkedIn export or any resume PDF an
- * agent converted (`resume`, schema v26), and edited in Profile.
+ * agent converted (`resume`, schema v27), and edited in Profile.
  * The base resume and tailoring read it from here; the imported file is only
  * the format it came in. `profile_identity` has one row while a profile
  * exists. Lists inside an entry (highlights, stack) are JSON arrays of text.
@@ -86,13 +86,13 @@ CREATE TABLE IF NOT EXISTS profile_certifications (
 
 const IDENTITY_COLUMNS = "id, name, headline, location, location_link, summary, website, email, phone, social_json, languages_json, source_kind, source_file, imported_at, updated_at";
 /**
- * Schema v26: SQLite cannot widen a CHECK, so a `profile_identity` created
+ * Schema v27: SQLite cannot widen a CHECK, so a `profile_identity` created
  * before `resume` was a source kind is rebuilt with every row kept as it was.
  */
 export function allowResumeSource(d: Database): void {
   const table = d.query("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'profile_identity'").get() as { sql: string } | undefined;
   if (!table || table.sql.includes("'resume'")) return;
-  d.exec("ALTER TABLE profile_identity RENAME TO profile_identity_v25");
+  d.exec("ALTER TABLE profile_identity RENAME TO profile_identity_v26");
   d.exec(PROFILE_IDENTITY_SQL);
-  d.exec(`INSERT INTO profile_identity (${IDENTITY_COLUMNS}) SELECT ${IDENTITY_COLUMNS} FROM profile_identity_v25; DROP TABLE profile_identity_v25;`);
+  d.exec(`INSERT INTO profile_identity (${IDENTITY_COLUMNS}) SELECT ${IDENTITY_COLUMNS} FROM profile_identity_v26; DROP TABLE profile_identity_v26;`);
 }

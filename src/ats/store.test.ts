@@ -79,7 +79,8 @@ test("a job's detail also scores its latest tailored document", () => {
   variant("n", "Node", NODE);
   d.exec(`INSERT INTO applications (id, job_id) VALUES (1, ${job});
     INSERT INTO application_runs (id, job_id, application_id, status, phase, provider, created_at, updated_at) VALUES
-      ('r1', ${job}, 1, 'completed', 'review', 'fake', 'now', 'now'), ('r2', ${job}, 1, 'completed', 'review', 'fake', 'now', 'now'), ('r3', ${job}, 1, 'completed', 'review', 'saved-resume', 'now', 'now');`);
+      ('r1', ${job}, 1, 'completed', 'review', 'fake', 'now', 'now'), ('r2', ${job}, 1, 'completed', 'review', 'fake', 'now', 'now'), ('r3', ${job}, 1, 'completed', 'review', 'saved-resume', 'now', 'now'),
+      ('r4', ${job}, 1, 'completed', 'review', 'saved-resume', 'now', 'now');`);
   const version = (id: string, run: string, text: string, variantId: string | null = null) => {
     artifact(id, text, { kind: "tailored", run });
     d.query("INSERT INTO document_versions (id, run_id, application_id, pdf_hash, source_version, snapshot_json, created_at, variant_id) VALUES (?, ?, 1, 'h', 'v', '{}', 'now', ?)").run(id, run, variantId);
@@ -88,6 +89,8 @@ test("a job's detail also scores its latest tailored document", () => {
   version("t1", "r1", NODE);
   version("t2", "r2", CSHARP);
   version("t3", "r3", NODE, "n");
+  // Made from a saved resume deleted since: still that resume, not a tailored one.
+  version("t4", "r4", NODE);
   expect(tailoredDocument(d, job)).toMatchObject({ key: "document:t2", kind: "document", label: "Tailored resume" });
   const detail = readJob(d, job, () => null);
   expect(detail.keywords.map(keyword => keyword.term)).toEqual(["C#", ".NET", "SQL Server", "Docker"]);

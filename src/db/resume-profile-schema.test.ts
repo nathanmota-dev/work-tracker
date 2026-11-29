@@ -15,8 +15,8 @@ test("rebuilds only a profile table created before the resume source, keeping ev
   d.statement.get.mockReturnValueOnce({ sql: "CREATE TABLE profile_identity (source_kind TEXT CHECK (source_kind IN ('data', 'linkedin')))" });
   allowResumeSource(d.asDatabase);
   const [rename, create, copy] = d.exec.mock.calls.map(([sql]) => sql as string);
-  expect(rename).toBe("ALTER TABLE profile_identity RENAME TO profile_identity_v25");
+  expect(rename).toBe("ALTER TABLE profile_identity RENAME TO profile_identity_v26");
   expect(create).toContain("CREATE TABLE IF NOT EXISTS profile_identity (");
   expect(create).toContain("'resume'");
-  expect(copy).toBe("INSERT INTO profile_identity (id, name, headline, location, location_link, summary, website, email, phone, social_json, languages_json, source_kind, source_file, imported_at, updated_at) SELECT id, name, headline, location, location_link, summary, website, email, phone, social_json, languages_json, source_kind, source_file, imported_at, updated_at FROM profile_identity_v25; DROP TABLE profile_identity_v25;");
+  expect(copy).toBe("INSERT INTO profile_identity (id, name, headline, location, location_link, summary, website, email, phone, social_json, languages_json, source_kind, source_file, imported_at, updated_at) SELECT id, name, headline, location, location_link, summary, website, email, phone, social_json, languages_json, source_kind, source_file, imported_at, updated_at FROM profile_identity_v26; DROP TABLE profile_identity_v26;");
 });

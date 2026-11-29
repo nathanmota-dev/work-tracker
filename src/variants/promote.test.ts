@@ -7,7 +7,7 @@ import { paths } from "../paths.ts";
 import { insertApplication, insertJob, memoryDatabase } from "../test/memory-db.ts";
 import { PreparationError } from "../preparation/sources.ts";
 import { artifactFile } from "../preparation/store.ts";
-import { listVariants, updateVariant, variantManifest, variantRecord } from "./store.ts";
+import { deleteVariant, listVariants, updateVariant, variantManifest, variantRecord } from "./store.ts";
 import { saveApprovedTailoredResumes, saveTailoredVariant } from "./promote.ts";
 
 vi.mock("node:fs", async (importOriginal) => ({ ...(await importOriginal<typeof import("node:fs")>()), ...Object.fromEntries(["mkdirSync", "copyFileSync", "rmSync"].map(name => [name, vi.fn()])) }));
@@ -27,10 +27,10 @@ let application: number;
 const description = "Requisitos: C#, .NET e Angular";
 
 /** A tailored run of `application` with its PDF and document version; approved unless told otherwise. */
-function tailored(runId: string, fields: { approved?: boolean; variantId?: string | null; bytes?: string } = {}): string {
+function tailored(runId: string, fields: { approved?: boolean; variantId?: string | null; bytes?: string; provider?: string } = {}): string {
   const folder = join(paths.artifacts, "applications", String(job), runId);
   files.set(join(folder, "resume.pdf"), fields.bytes ?? `%PDF-${runId}`);
-  d.query("INSERT INTO application_runs (id, job_id, application_id, status, phase, provider, model, report, created_at, updated_at) VALUES (?, ?, ?, 'completed', 'review', 'opencode', 'm1', 'Report', 'now', 'now')").run(runId, job, application);
+  d.query("INSERT INTO application_runs (id, job_id, application_id, status, phase, provider, model, report, created_at, updated_at) VALUES (?, ?, ?, 'completed', 'review', ?, 'm1', 'Report', 'now', 'now')").run(runId, job, application, fields.provider ?? "opencode");
   const pdf = `pdf-${runId}`;
   d.query("INSERT INTO pdf_artifacts (id, run_id, kind, path, pages, text, warnings_json) VALUES (?, ?, 'tailored', ?, 1, 'C# .NET Angular resume', '[\"Long\"]')").run(pdf, runId, join(folder, "resume.pdf"));
   d.query("INSERT INTO document_versions (id, run_id, application_id, pdf_hash, source_version, snapshot_json, created_at, approved_at, variant_id) VALUES (?, ?, ?, 'h', 's1', ?, 'now', ?, ?)")
@@ -124,4 +124,30 @@ test("the startup backfill saves each application's latest approved version once
   expect(readFileSync(artifactFile(variant!.pdf!.id).path)).toBe("%PDF-latest");
   expect(saveApprovedTailoredResumes()).toBe(0);
   expect(listVariants()).toHaveLength(1);
+});
+
+test("deleting a saved resume removes its row, PDFs, LaTeX and scores; applications keep their copy and it is not saved again", () => {
+  const version = tailored("run-1");
+  const id = saveTailoredVariant(version)!;
+  const folder = join(paths.artifacts, "variants", id);
+  files.set(join(folder, "source", "project", "resume.tex"), "\\documentclass{article}");
+  d.query("INSERT INTO pdf_artifacts (id, run_id, kind, path, pages, text, warnings_json) VALUES ('base', NULL, 'base', '/artifacts/previews/base.pdf', 1, 'Base', '[]')").run();
+  d.query("INSERT INTO ats_scores (job_id, document_key, description_hash, pdf_hash, ats_version, computed_at) VALUES (?, ?, 'd', 'p', 1, 'now')").run(job, `variant:${id}`);
+  // Another application used the saved resume: its document keeps its own PDF.
+  const used = tailored("run-2", { variantId: id, provider: "saved-resume" });
+  deleteVariant(id);
+  expect(listVariants({ includeArchived: true })).toEqual([]);
+  expect(existsSync(folder)).toBe(false);
+  expect(d.query("SELECT id FROM pdf_artifacts WHERE kind IN ('variant', 'base') ORDER BY id").all()).toEqual([{ id: "base" }]);
+  expect(d.query("SELECT COUNT(*) AS n FROM ats_scores").get()).toEqual({ n: 0 });
+  expect(d.query("SELECT variant_id FROM document_versions WHERE id = ?").get(used)).toEqual({ variant_id: null });
+  expect(readFileSync(artifactFile(used).path)).toBe("%PDF-run-2");
+  expect(d.query("SELECT summary FROM activity_log ORDER BY id DESC LIMIT 1").get()).toEqual({ summary: "Deleted saved resume Desenvolvedor Full Stack .NET/Angular" });
+  // Neither the deleted approval nor the document made from the resume comes back.
+  expect(saveApprovedTailoredResumes()).toBe(0);
+  expect(saveTailoredVariant(version)).toBeNull();
+  expect(saveTailoredVariant(used)).toBeNull();
+  // A newer approval is saved again.
+  expect(saveTailoredVariant(tailored("run-3"))).toEqual(expect.any(String));
+  expect(() => deleteVariant(id)).toThrow("Saved resume not found.");
 });

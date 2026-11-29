@@ -101,7 +101,7 @@ export interface ProjectEntry {
 }
 /** Skills under one group, such as "Front-End", in the profile's order. */
 export interface SkillGroup { name: string; items: string[] }
-/** Experience and education of the profile, most recent first, its projects in order and its skills by group. */
+/** Experience, education and projects of the profile in their saved order, and its skills by group. */
 export interface ProfileResume {
   experience: ResumeEntry[];
   education: ResumeEntry[];
