@@ -9,6 +9,7 @@ import type { Providers } from "@/lib/agent"
 import type { ReviewSearch } from "@/lib/batch-review"
 import { readyVariants, useVariants } from "@/lib/variants"
 import { resumeChoice, startUsing, usesReadyPdf } from "@/lib/resume-choice"
+import { SUBMISSION_CONFIRMED } from "@/lib/manual-submission"
 import { openApply, preparationMessages, usePreparation, type SourcesState, type PdfArtifact, type SubmissionConfirmation } from "@/lib/preparation"
 
 export { BASE_RESUME, SAVED_RESUME, usesReadyPdf } from "@/lib/resume-choice"
@@ -101,7 +102,7 @@ export function useApplyWorkspace(search: ReviewSearch, review: boolean, reviewL
       const target = kind === "fill" ? await fillTarget() : undefined
       const payload = target ? target.payload : body(kind, reviewed)
       const value = await request<{ id?: string; application_id?: number | null } & Partial<SubmissionConfirmation>>(`application-preparation/${kind}`, payload)
-      if (kind === "submitted") setNotice(value.alreadySubmitted ? "This submission was already confirmed. The application stays on the board." : "Submission confirmed. The application is now on the board in its initial stage.")
+      if (kind === "submitted") setNotice(value.alreadySubmitted ? "This submission was already confirmed. The application stays on the board." : SUBMISSION_CONFIRMED)
       if (kind === "generate" && value.id) { context.update(previous => ({ ...previous, runId: value.id })); openApply(search.jobId, "applicationId" in payload ? payload.applicationId : undefined, value.id) }
       if (kind === "retry" && run) openApply(search.jobId, search.applicationId, run.id)
       if (target?.runId) openApply(search.jobId, target.applicationId ?? undefined, target.runId)

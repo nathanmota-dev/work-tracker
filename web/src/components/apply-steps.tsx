@@ -8,6 +8,7 @@ import { FillReviewPanel } from "@/components/fill-review"
 import { agentSetupLink } from "@/lib/integrations"
 import { PortalLink } from "@/components/portal-link"
 import { BASE_RESUME, SAVED_RESUME, type ApplyWorkspaceState } from "@/lib/apply-workspace"
+import { useManualSubmission } from "@/lib/manual-submission"
 
 type Props = { w: ApplyWorkspaceState }
 
@@ -61,11 +62,15 @@ export function SubmissionView({ w }: Props) {
   const data = w.details.data
   const applicationId = data?.journey?.id ?? w.pdfRun?.application_id ?? w.search.applicationId
   const confirmed = w.notice || data?.journey?.submission_status === "submitted"
+  const manual = useManualSubmission(w)
+  const agentFilled = data?.applicationStatus === "filled" && data.uploadedRunId === w.pdfRun?.id
   return <Panel title="Confirm submission">
     <div className="space-y-3">
-      {data?.applicationStatus === "filled" && data.uploadedRunId === w.pdfRun?.id
+      {!confirmed && (agentFilled
         ? <><p className="text-sm text-muted-foreground">Submit the filled form in the browser, then confirm here to move the application to the board.</p><Button disabled={w.reviewBusy} onClick={() => void w.action("submitted")}>I submitted in the browser</Button></>
-        : !confirmed && <p className="text-sm text-muted-foreground">After the portal is filled, submit it in the browser and confirm here.</p>}
+        : manual.available
+          ? <><p className="text-sm text-muted-foreground">Applied without the fill agent, for example in your own signed-in browser? Confirm here once it is submitted to move the application to the board.</p><Button disabled={manual.busy} onClick={() => void manual.confirm()}>I submitted in the browser</Button></>
+          : <p className="text-sm text-muted-foreground">Choose a resume first. After the portal is filled, submit it in the browser and confirm here.</p>)}
       {confirmed && <p role="status" className="text-sm">{w.notice || `Submitted${data?.journey?.submitted_at ? ` on ${new Date(data.journey.submitted_at).toLocaleDateString()}` : ""}.`} <a className="underline" href={`#/applications?view=board${applicationId ? `&highlight=${applicationId}` : ""}`}>View it on the board</a></p>}
     </div>
   </Panel>
