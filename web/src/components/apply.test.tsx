@@ -398,3 +398,49 @@ it("names the base resume in the Fill portal step", async () => {
   await openStep("Fill portal")
   expect(await screen.findByText(/\(your base resume as it is\)/)).toBeInTheDocument()
 })
+const prepared = { id: 3, origin: "preparation", attempt: 1, preparation_status: "ready", fill_status: "not_started", submission_status: "not_submitted", submitted_at: null, review_reason: null, external_url: null }
+it("confirms a submission made outside the fill agent, such as in the candidate's own browser", async () => {
+  details.journey = prepared
+  const base = request.getMockImplementation()!
+  request.mockImplementation(async (path: string, body?: unknown) => {
+    if (path !== "application-board/submit") return base(path, body)
+    Object.assign(details, { applicationStatus: "submitted", journey: { ...prepared, submission_status: "submitted", submitted_at: "2026-10-17T10:00:00.000Z" } })
+    return { id: 3 }
+  })
+  render(<ApplyPage />)
+  await openStep("Confirm submission")
+  expect(screen.getByText(/Applied without the fill agent/)).toBeInTheDocument()
+  fireEvent.click(await screen.findByRole("button", { name: "I submitted in the browser" }))
+  await waitFor(() => expect(request).toHaveBeenCalledWith("application-board/submit", { id: 3 }))
+  expect(request).not.toHaveBeenCalledWith("application-preparation/submitted", expect.anything())
+  expect(await screen.findByText(/Submission confirmed/)).toBeInTheDocument()
+  await waitFor(() => expect(step("4. Confirm submission")).toHaveAccessibleName("4. Confirm submission: Done"))
+})
+it("puts a newly chosen resume in use before confirming a manual submission", async () => {
+  const base = request.getMockImplementation()!
+  request.mockImplementation(async (path: string, body?: unknown) => path === "application-preparation/use-base" ? { id: "run-base", application_id: 3 } : path === "application-board/submit" ? { id: 3 } : base(path, body))
+  render(<ApplyPage />)
+  await openStep("Resume")
+  fireEvent.click(await screen.findByRole("button", { name: "Base resume" }))
+  await openStep("Confirm submission")
+  fireEvent.click(await screen.findByRole("button", { name: "I submitted in the browser" }))
+  await waitFor(() => expect(request).toHaveBeenCalledWith("application-board/submit", { id: 3 }))
+  expect(request).toHaveBeenCalledWith("application-preparation/use-base", { jobId: 7, applicationId: 3 })
+  await waitFor(() => expect(window.location.hash).toContain("runId=run-base"))
+})
+it("reports a failed manual confirmation and asks for a resume when none is chosen", async () => {
+  details.journey = prepared
+  const base = request.getMockImplementation()!
+  request.mockImplementation(async (path: string, body?: unknown) => { if (path === "application-board/submit") throw new Error("This application is archived."); return base(path, body) })
+  const { unmount } = render(<ApplyPage />)
+  await openStep("Confirm submission")
+  fireEvent.click(await screen.findByRole("button", { name: "I submitted in the browser" }))
+  expect(await screen.findByRole("alert")).toHaveTextContent("This application is archived.")
+  expect(screen.queryByText(/Submission confirmed/)).not.toBeInTheDocument()
+  unmount()
+  Object.assign(details, { journey: null, runs: [], documents: [] })
+  render(<ApplyPage />)
+  await openStep("Confirm submission")
+  expect(screen.getByText(/Choose a resume first/)).toBeInTheDocument()
+  expect(screen.queryByRole("button", { name: "I submitted in the browser" })).not.toBeInTheDocument()
+})
