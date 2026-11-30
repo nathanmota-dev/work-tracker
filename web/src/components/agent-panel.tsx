@@ -1,5 +1,5 @@
-import { useState } from "react"
-import { Link } from "@tanstack/react-router"
+import { useEffect, useRef, useState } from "react"
+import { Link, useNavigate } from "@tanstack/react-router"
 import { useApi, useConnection } from "@/lib/api"
 import { candidateFromAnswers } from "@/lib/candidate-profile"
 import type { Row } from "@/lib/api"
@@ -97,8 +97,22 @@ const destinations = {
   "profile-optimizer": { to: "/profile", search: { tab: "linkedin" }, label: "View profile" },
 } as const
 
+/** Panel skills whose results a screen shows: a run started from the panel closes it and opens that screen, as Find jobs does. */
+const opensResults = new Set<string>(["recruiter-outreach", "profile-optimizer"])
+
 export function AgentCompletion() {
-  const { completion } = useAgent()
+  const { completion, panelOpen } = useAgent()
+  const navigate = useNavigate()
+  // Only the moment a run finishes counts: reopening the panel later never closes it again.
+  const open = useRef(panelOpen)
+  open.current = panelOpen
+  useEffect(() => {
+    if (!completion || !open.current || !opensResults.has(completion.skill)) return
+    const destination = destinations[completion.skill as keyof typeof destinations]
+    setAgentPanelOpen(false)
+    dismissAgentCompletion()
+    void navigate({ to: destination.to, search: destination.search })
+  }, [completion, navigate])
   if (!completion) return null
   const destination = destinations[completion.skill as keyof typeof destinations]
   return <div role="status" className="flex items-center gap-3 border-b bg-muted px-4 py-2 text-sm">

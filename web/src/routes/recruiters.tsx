@@ -2,9 +2,9 @@ import { useState } from "react"
 import { RefreshCw, UserPlus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Page, LoadState, Panel, Empty } from "@/components/workspace-ui"
-import { RecruiterBoard } from "@/components/recruiter-cards"
+import { RecruiterBoard, savedSince } from "@/components/recruiter-cards"
 import { useApi, request, publish, text, type Row } from "@/lib/api"
-import { prepareSkill } from "@/lib/agent"
+import { prepareSkill, useAgent } from "@/lib/agent"
 
 /** Previews accepted LinkedIn connections, then applies them on confirmation. */
 export function useRecruiterSync() {
@@ -64,6 +64,10 @@ export function RecruitersPage({ sync: shared }: { sync?: RecruiterSync }) {
   const api = useApi<Row[]>("recruiters")
   const own = useRecruiterSync()
   const sync = shared ?? own
+  const { lastRun } = useAgent()
+  // What the latest Find recruiters run saved is marked, as Jobs marks a search's new roles.
+  const since = lastRun?.skill === "recruiter-outreach" ? lastRun.startedAt : null
+  const found = since ? (api.data ?? []).filter(row => row.status === "suggested" && savedSince(row, since)).length : 0
   return (
     <Page
       title="Recruiters"
@@ -74,7 +78,8 @@ export function RecruitersPage({ sync: shared }: { sync?: RecruiterSync }) {
       {sync.notice && <p role="status" className="text-sm">{sync.notice}</p>}
       <SyncPreview sync={sync} />
       <LoadState {...api} loading={api.loading && !api.data} retry={api.refresh} />
-      {api.data && <RecruiterBoard rows={api.data} />}
+      {!!found && <p role="status" className="text-sm">Your agent saved {found} {found === 1 ? "person" : "people"}. Open one to review the drafted note and send the connection request.</p>}
+      {api.data && <RecruiterBoard rows={api.data} since={since} />}
     </Page>
   )
 }

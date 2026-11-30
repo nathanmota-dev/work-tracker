@@ -149,6 +149,30 @@ Hi {Name} — I'm {User}, a {role/specialty} engineer ({1-line stack signal}). {
 - If user doesn't identify as Senior, omit "Senior" from role type
 - Use general terms: "Backend Engineer roles", "engineering opportunities"
 
+### 4b. Save every prioritized person — before sending anything
+
+Save each person **as soon as you have ranked them and drafted their note**, even
+if nothing will be sent in this run. This is what makes them appear in Work
+Tracker's Contacts screen, where the user reviews the note and sends the request
+with one click:
+
+```
+work-tracker recruiter add \
+  --name "{Name}" --company "{Company}" --username "{linkedin_username}" \
+  --company-urn "{URN}" --title "{Title}" --location "{City, region}" \
+  --degree "{1st|2nd|3rd}" --mutual-count {N} --priority {rank, 1 = best} \
+  --signal "{why this person: proximity, hiring area, warm path}" \
+  --connection-note "{the drafted note, ≤300 characters}" \
+  --status suggested
+```
+
+- `--status suggested` means *found, not contacted*. Saving the same person
+  again never downgrades someone already `pending`/`accepted`/`replied`.
+- Skip people the blacklist check (§3b) blocked; do not save them.
+- `--connection-note` is rejected above 300 characters — shorten it, don't cut it.
+- When Work Tracker launched this run and says not to send, **stop here**: do not
+  call `connect_with_person` or `send_message`. Present the results table (§7).
+
 ### 5. Send Connection Requests
 
 ```
@@ -162,13 +186,14 @@ connect_with_person(linkedin_username="{username}", note="{tailored_note}")
 
 ### 6. Persist to Work Tracker
 
-After each connection request is sent, record it in the Work Tracker database via the CLI (this powers the dashboard):
+After each connection request is sent, move the saved contact to `pending` (the
+same `add` with `--status pending` updates the row saved in §4b):
 
 ```
 work-tracker recruiter add \
   --name "{Name}" --company "{Company}" --username "{linkedin_username}" \
-  --title "{Title}" --location "{City}" --degree "{2nd|3rd}" \
-  --status pending --note "{internal tracking note: mutuals, why-them, region}"
+  --company-urn "{URN}" --status pending \
+  --note "{internal tracking note: mutuals, why-them, region}"
 ```
 
 > This `--note` is your *private* Work Tracker record (recording mutuals here is
@@ -216,9 +241,9 @@ Add structured data with `--payload '{"recruiter_id":N,"event":"..."}'`.
 
 ### 7. Present Results Table
 
-| Recruiter | Company | Title | Location | Degree | Status |
-|---|---|---|---|---|---|
-| Name | Company | Their title | City | 2nd/3rd | ✅ Sent / ⏳ Pending |
+| # | Person | Company / title | Location | Mutuals | Priority signal | Status |
+|---|---|---|---|---|---|---|
+| 1 | Name | Company — Their title | City | N | Why them | 💾 Saved / ✅ Sent / ⏳ Pending |
 
 ### 8. Follow-up Guidance
 

@@ -107,13 +107,15 @@ export const queries = {
   recruiters() {
     return db()
       .query(`
-        SELECT id, name, username, company, title, location, degree, status,
-               date_contacted, accepted_at, replied_at, note, source_skill
+        SELECT id, name, username, company, company_urn, title, location, degree, status,
+               date_contacted, accepted_at, replied_at, note, source_skill,
+               mutual_count, priority, priority_signal, connection_note, created_at, updated_at
         FROM recruiters
         ORDER BY
-          CASE status WHEN 'interviewing' THEN 0 WHEN 'replied' THEN 1
-                      WHEN 'accepted' THEN 2 WHEN 'pending' THEN 3 ELSE 4 END,
-          datetime(date_contacted) DESC
+          CASE status WHEN 'suggested' THEN 0 WHEN 'interviewing' THEN 1 WHEN 'replied' THEN 2
+                      WHEN 'accepted' THEN 3 WHEN 'pending' THEN 4 ELSE 5 END,
+          priority IS NULL, priority,
+          datetime(COALESCE(date_contacted, updated_at)) DESC
       `)
       .all();
   },
@@ -269,6 +271,7 @@ export const queries = {
       state: attempt.state,
       actionKind: action.kind,
       actionReason: action.reason,
+      draft_message: attempt.draft_message ?? null,
     }));
 
     // Per-company blocked counts (only attempts currently within cooldown).

@@ -91,6 +91,8 @@ const writes = new Set([
   "preparation-batches/adjust",
   "acp/cancel",
   "recruiters/sync",
+  "recruiters/connect",
+  "outreach/send",
   "search/jobs",
   "search/people",
   "search/job-details",

@@ -114,6 +114,11 @@ for (const [skill, field, input, destination, result] of skills) {
     if (field) await agent.getByLabel(field, { exact: true }).fill(input)
     await agent.getByLabel('Additional context').fill('Emphasize testing experience')
     await agent.getByRole('button', { name: 'Run agent' }).click()
+    // A run whose results a screen shows closes the panel there, as Find jobs does; the conversation stays in the panel.
+    if (skill !== 'experience-bank') {
+      await expect(agent).toHaveCount(0)
+      await page.getByRole('button', { name: 'Open agent task' }).click()
+    }
     await expect(agent.getByText('Synthetic agent is working. Synthetic workflow completed.', { exact: true })).toBeVisible()
     const prompt = workspace.calls('prompt')[0]!
     expect(prompt.provider).toBe('claude-code')
@@ -136,6 +141,31 @@ for (const [skill, field, input, destination, result] of skills) {
     await expect(agent.getByText('Synthetic agent is working. Synthetic workflow completed.', { exact: true })).toHaveCount(0)
   })
 }
+
+test('Contacts: people the agent finds appear with their drafted note and are sent from the app', async ({ workspace, page }) => {
+  await openSkill(workspace, page, 'recruiter-outreach')
+  const agent = page.getByRole('dialog', { name: 'Agent task' })
+  await agent.getByText('Advanced', { exact: true }).click()
+  await choose(page, 'Agent', 'Claude Code')
+  await agent.getByLabel('Target company', { exact: true }).fill('Example Company')
+  await agent.getByRole('button', { name: 'Run agent' }).click()
+  await expect(agent).toHaveCount(0)
+  expect(workspace.calls('prompt')[0]!.text).toContain('work-tracker recruiter add --status suggested')
+  await expect(page.getByText('Your agent saved 1 person.', { exact: false })).toBeVisible()
+  const card = page.getByRole('article', { name: 'Sam Suggested' })
+  for (const text of ['Just added', '#1', 'Suggested', 'Senior Technical Recruiter', 'São Paulo', '12 mutual connections', 'Hires engineers in your city'])
+    await expect(card.getByText(text, { exact: true })).toBeVisible()
+  await card.getByRole('button', { name: 'Connect', exact: true }).click()
+  const sheet = page.getByRole('dialog', { name: 'Sam Suggested' })
+  const note = 'Hi Sam, I build React products and would love to connect about engineering roles.'
+  await expect(sheet.getByLabel('Connection note')).toHaveValue(note)
+  await sheet.getByRole('button', { name: 'Send connection request' }).click()
+  await expect(sheet.getByLabel('Connection note')).toHaveCount(0)
+  await expect(sheet.getByText('Pending', { exact: true })).toBeVisible()
+  expect(workspace.calls('mcp').filter(call => call.name === 'connect_with_person').map(call => call.arguments)).toEqual([{ linkedin_username: 'sam-suggested', note }])
+  expect(workspace.query("SELECT status FROM recruiters WHERE username='sam-suggested'")).toEqual([{ status: 'pending' }])
+  expect(workspace.query("SELECT channel, state, company_urn FROM outreach_attempts WHERE person_username='sam-suggested'")).toEqual([{ channel: 'connect_note', state: 'invited', company_urn: '1234' }])
+})
 
 test('Agent panel: errors, cancellation and retained sign-in retry', async ({ workspace, page }) => {
   const agent = await prepareAgentTask(workspace)

@@ -6,9 +6,10 @@ import { GATE_COLUMNS } from "./gate-schema.ts";
 import { VARIANT_COLUMNS, VARIANT_INDEX_SQL } from "./variant-schema.ts";
 import { ONBOARDING_COLUMNS } from "./onboarding-schema.ts";
 import { INTERVIEW_COLUMNS } from "./interview-schema.ts";
+import { CONTACT_COLUMNS } from "./contact-schema.ts";
 
 /** Every additive column migration, including the ones feature modules keep apart. */
-export const ALL_COLUMN_MIGRATIONS: Record<string, Record<string, string>>[] = [COLUMN_MIGRATIONS, DEADLINE_COLUMNS, POSTING_GUARD_COLUMNS, GATE_COLUMNS, VARIANT_COLUMNS, ONBOARDING_COLUMNS, INTERVIEW_COLUMNS];
+export const ALL_COLUMN_MIGRATIONS: Record<string, Record<string, string>>[] = [COLUMN_MIGRATIONS, DEADLINE_COLUMNS, POSTING_GUARD_COLUMNS, GATE_COLUMNS, VARIANT_COLUMNS, ONBOARDING_COLUMNS, INTERVIEW_COLUMNS, CONTACT_COLUMNS];
 
 /** Add any declared columns that don't yet exist. */
 function applyColumnMigrations(d: Database): void {

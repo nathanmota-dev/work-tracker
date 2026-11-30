@@ -15,7 +15,8 @@ const cli = args => {
 };
 const job = { id: '9001', job_id: '9001', title: 'React Engineer', company_name: 'Example Company', location: 'Remote', url: 'https://example.com/jobs/9001' };
 const person = { name: 'Alex Recruiter', username: 'alex-recruiter', headline: 'Technical recruiter', location: 'Remote', profile_url: 'https://www.linkedin.com/in/alex-recruiter/' };
-const tools = ['search_jobs', 'search_people', 'get_job_details', 'get_company_profile', 'get_person_profile', 'list_pages'];
+const suggested = { name: 'Sam Suggested', username: 'sam-suggested', title: 'Senior Technical Recruiter', location: 'São Paulo', signal: 'Hires engineers in your city', note: 'Hi Sam, I build React products and would love to connect about engineering roles.' };
+const tools = ['search_jobs', 'search_people', 'get_job_details', 'get_company_profile', 'get_person_profile', 'list_pages', 'connect_with_person'];
 log({ kind: 'start', provider: process.env.E2E_PROVIDER });
 /** The resume data of a synthetic resume: its first line, `Company - Title - YYYY - YYYY|Present` entries and a `Skills:` line. */
 function resumeData(text) {
@@ -72,6 +73,7 @@ require('node:readline').createInterface({ input: process.stdin }).on('line', as
         case 'get_job_details': result = { description: 'React developer with TypeScript and Node.js.' }; break;
         case 'get_company_profile': result = { references: { about: [{ kind: 'company_urn', value: '1234' }] } }; break;
         case 'get_person_profile': result = { name: 'Synthetic Candidate', headline: 'React Engineer' }; break;
+        case 'connect_with_person': result = { url: `https://www.linkedin.com/in/${m.params.arguments.linkedin_username}/`, status: 'connected', message: 'Invitation sent', note_sent: !!m.params.arguments.note }; break;
       }
       if (state.mcp === 'prose') return send({ id: m.id, result: { content: [{ type: 'text', text: 'React Engineer at Example Company https://example.com/jobs/9001' }] } });
       if (state.mcp === 'structured') return send({ id: m.id, result: { content: [], structuredContent: { results: result } } });
@@ -126,6 +128,10 @@ require('node:readline').createInterface({ input: process.stdin }).on('line', as
         cli(['metric', 'record', '--score', '88', '--profile-views', '42', '--search-appearances', '20', '--connections', '100', '--breakdown', JSON.stringify([{ label: 'Headline', value: 'Strong' }])]);
       } else if (/work-tracker-recruiter-outreach/.test(text)) {
         cli(['recruiter', 'add', '--name', person.name, '--username', person.username, '--company', 'Example Company', '--status', 'pending']);
+        // Like the skill: save each prioritized person with the drafted note, and leave sending to the user.
+        cli(['recruiter', 'add', '--name', suggested.name, '--username', suggested.username, '--company', 'Example Company', '--company-urn', '1234',
+          '--title', suggested.title, '--location', suggested.location, '--mutual-count', '12', '--priority', '1', '--signal', suggested.signal,
+          '--connection-note', suggested.note, '--status', 'suggested']);
         cli(['outreach', 'log', '--username', person.username, '--company-urn', '1234', '--company', 'Example Company', '--state', 'invited', '--channel', 'connect_note']);
       } else if (/work-tracker-followup/.test(text)) {
         // Like the skill, store a 60-120 word draft and leave sending to the user.

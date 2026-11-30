@@ -115,6 +115,8 @@ let state = {
   panelOpen: false,
   current: null as AgentDraft | null,
   completion: null as { skill: string; id: number } | null,
+  /** The skill and start time of the latest run, so a screen can mark what that run saved. */
+  lastRun: null as { skill: string; startedAt: string } | null,
   running: false,
   status: "Ready",
   messages: [] as AgentMessage[],
@@ -272,7 +274,7 @@ export async function runAgent(
   if (state.running) { prepareSkill(skill, params); return }
   runId++
   toolMessages.clear()
-  update({ jobOutcomes: [], running: true, status: "Starting", draft: null, current: { skill, params: { ...params } }, completion: null })
+  update({ jobOutcomes: [], running: true, status: "Starting", draft: null, current: { skill, params: { ...params } }, completion: null, lastRun: { skill, startedAt: new Date().toISOString() } })
   append(
     "user",
     `${skills.find((s) => s.id === skill)?.name ?? skill}\n${Object.entries(
