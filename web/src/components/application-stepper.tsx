@@ -1,4 +1,4 @@
-import { Check } from "lucide-react"
+import { ArrowLeft, ArrowRight, Check } from "lucide-react"
 import { Empty } from "@/components/workspace-ui"
 import { Button } from "@/components/ui/button"
 import type { ApplicationStep, StepKey, StepState } from "@/lib/application-steps"
@@ -53,6 +53,23 @@ export function ApplicationStepper({ steps, selected, onSelect }: { steps: Appli
           )
         })}
       </ol>
+    </nav>
+  )
+}
+
+/**
+ * Back and Next at the end of each step, so the journey can be walked in order
+ * without the stepper. Next stands out once the open step is done.
+ */
+export function StepNavigation({ steps, selected, onSelect }: { steps: ApplicationStep[]; selected: StepKey; onSelect: (key: StepKey) => void }) {
+  const index = steps.findIndex(step => step.key === selected)
+  const previous = steps[index - 1]
+  const next = index < 0 ? undefined : steps[index + 1]
+  if (!previous && !next) return null
+  return (
+    <nav aria-label="Step navigation" className="flex flex-wrap items-center justify-between gap-2 border-t pt-4">
+      {previous ? <Button variant="ghost" onClick={() => onSelect(previous.key)}><ArrowLeft /> Back: {previous.label}</Button> : <span />}
+      {next && <Button variant={steps[index].state === "done" ? "default" : "outline"} onClick={() => onSelect(next.key)}>Next: {next.label} <ArrowRight /></Button>}
     </nav>
   )
 }
