@@ -28,7 +28,7 @@ per-action consent.
 
 ## Prerequisites
 
-- **Work Tracker CLI** — `work-tracker outreach due|update|blocked|budget`
+- **Work Tracker CLI** — `work-tracker outreach due|update|draft|blocked|budget`
 - **LinkedIn MCP** — `get_inbox`, `get_conversation` (reply detection),
   `send_message` (approved nudges)
 - **Chrome MCP** — for invitation withdrawal (no MCP withdraw tool exists)
@@ -77,8 +77,16 @@ work-tracker outreach update --id {attemptId} --state engaged --reason "replied:
 ### 3. Handle each remaining due action (with consent)
 
 **[FOLLOWUP] — accepted, no reply:**
-Draft a short, friendly nudge (≤ ~400 chars, specific, no guilt-trip). Show it
-to the user. On approval, send and record:
+Draft a short, friendly nudge (≤ ~400 chars, specific, no guilt-trip) and save
+it on the attempt, so it appears in Work Tracker's Follow-ups screen where the
+user edits and sends it:
+
+```
+work-tracker outreach draft --id {attemptId} --message "{drafted nudge}"
+```
+
+When Work Tracker launched this run and says not to send, stop there. Otherwise,
+show it to the user. On approval, send and record:
 
 ```
 send_message(linkedin_username = "{username}", message = "{approved text}", confirm_send = true)

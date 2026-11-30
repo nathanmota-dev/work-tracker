@@ -50,6 +50,11 @@ test("adding a recruiter maps fields, defaults status/date/source and notifies a
     $date: "2026-10-10T12:00:00Z",
     $note: null,
     $skill: "recruiter-outreach",
+    $companyUrn: null,
+    $mutualCount: null,
+    $priority: null,
+    $signal: null,
+    $connectionNote: null,
   });
   expect(notifyChange).toHaveBeenCalledWith("recruiters");
   await recruiterCmd("add", {
@@ -77,6 +82,11 @@ test("adding a recruiter maps fields, defaults status/date/source and notifies a
     $date: "2026-10-01",
     $note: "fixture",
     $skill: "manual",
+    $companyUrn: null,
+    $mutualCount: null,
+    $priority: null,
+    $signal: null,
+    $connectionNote: null,
   });
 });
 test("updates bind only supplied fields and preserve existing acceptance/reply timestamps", async () => {
@@ -160,4 +170,23 @@ test("missing flags, unknown subcommands and sync errors exit without success no
     expect.stringContaining("sync failed — offline"),
   );
   expect(notifyChange).not.toHaveBeenCalled();
+});
+test("a suggested contact keeps its drafted fields and has no contact date", async () => {
+  await recruiterCmd("add", {
+    name: "One", username: "one", company: "Acme", status: "suggested", "company-urn": "123",
+    "mutual-count": "15", priority: "1", signal: "Same city", "connection-note": "  Hi One  ",
+  });
+  expect(d.statement.get).toHaveBeenLastCalledWith(expect.objectContaining({
+    $status: "suggested", $date: null, $companyUrn: "123", $mutualCount: 15, $priority: 1, $signal: "Same city", $connectionNote: "Hi One",
+  }));
+  expect(d.query).toHaveBeenLastCalledWith(expect.stringContaining("WHEN excluded.status = 'suggested' AND recruiters.status <> 'suggested' THEN recruiters.status"));
+});
+test("a connection note above LinkedIn's limit is rejected before saving", async () => {
+  await expect(recruiterCmd("add", { name: "One", "connection-note": "x".repeat(301) })).rejects.toThrow();
+  expect(output.error).toHaveBeenCalledWith("error: --connection-note has 301 characters; LinkedIn allows 300");
+  expect(d.statement.get).not.toHaveBeenCalled();
+});
+test("updates map drafted fields to their columns", async () => {
+  await recruiterCmd("update", { id: "3", "company-urn": "9", "mutual-count": "4", priority: "2", signal: "Warm", "connection-note": "Hello" });
+  expect(d.statement.run).toHaveBeenLastCalledWith({ $id: 3, $company_urn: "9", $mutual_count: 4, $priority: 2, $priority_signal: "Warm", $connection_note: "Hello" });
 });

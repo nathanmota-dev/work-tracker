@@ -101,6 +101,17 @@ describe("api bridge", () => {
     }
     await expect(request({}, "interviews/archive", {})).rejects.toThrow("Unsupported API request")
   })
+  it("allows sending a contact's connection request and a follow-up only as POST requests", async () => {
+    connectApiBridge({ address: "http://127.0.0.1:4000", token: "fixture" })
+    const fetch = vi.fn(async () => new Response('{"status":"pending"}'))
+    vi.stubGlobal("fetch", fetch)
+    const request = electron.handlers.get("api:request")!
+    for (const path of ["recruiters/connect", "outreach/send"]) {
+      expect(await request({}, path, { id: 3 })).toEqual({ status: "pending" })
+      expect(fetch).toHaveBeenLastCalledWith(expect.objectContaining({ pathname: `/api/${path}` }), expect.objectContaining({ method: "POST" }))
+      await expect(request({}, path)).rejects.toThrow("Unsupported API request")
+    }
+  })
   it("reads the base resume and its generated LaTeX, which nothing writes", async () => {
     connectApiBridge({ address: "http://127.0.0.1:4000", token: "fixture" })
     const fetch = vi.fn(async () => new Response('{"file":"resume.tex","text":"x"}'))

@@ -197,6 +197,7 @@ test("outreach aggregates active company blocks, default funnel states, due acti
         state: "accepted",
         actionKind: "followup",
         actionReason: "no reply",
+        draft_message: null,
       },
     ],
     blocked: [

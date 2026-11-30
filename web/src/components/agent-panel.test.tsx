@@ -6,10 +6,12 @@ import { clearAgent, dismissAgentCompletion, prepareSkill, runAgent, setAgentPan
 import { publish } from "@/lib/api"
 import { resetSkillInputsCache } from "@/lib/skill-inputs"
 
-vi.mock("@tanstack/react-router", () => ({ Link: ({ to, search, children, ...props }: React.PropsWithChildren<{ to: string; search?: Record<string, string> }>) =>
+const navigate = vi.hoisted(() => vi.fn())
+vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate, Link: ({ to, search, children, ...props }: React.PropsWithChildren<{ to: string; search?: Record<string, string> }>) =>
   <a href={search ? `${to}?${new URLSearchParams(search)}` : to} {...props}>{children}</a> }))
 const request = vi.fn()
 beforeEach(() => {
+  navigate.mockReset()
   localStorage.clear()
   resetSkillInputsCache()
   request.mockReset().mockImplementation(async path => {
@@ -75,6 +77,32 @@ it.each([
   await act(() => runAgent("opencode", skill, {}))
   act(() => publish({ type: "acp-status", status: "done" }))
   expect(screen.getByRole("link", { name: label })).toHaveAttribute("href", href)
+})
+
+it.each([
+  ["recruiter-outreach", { to: "/contacts", search: { tab: "people" } }],
+  ["profile-optimizer", { to: "/profile", search: { tab: "linkedin" } }],
+])("closes the panel when a %s run it started finishes and opens its results, as Find jobs does", async (skill, destination) => {
+  render(<><AgentPanel /><AgentCompletion /></>)
+  act(() => prepareSkill(skill))
+  await act(() => runAgent("opencode", skill, {}))
+  expect(screen.getByRole("dialog")).toBeInTheDocument()
+  act(() => publish({ type: "acp-status", status: "done" }))
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+  expect(navigate).toHaveBeenCalledWith(destination)
+  expect(screen.queryByText("Agent task completed.")).not.toBeInTheDocument()
+})
+
+it("keeps the completion notice when the panel was closed or the skill has no results screen", async () => {
+  render(<><AgentPanel /><AgentCompletion /></>)
+  await act(() => runAgent("opencode", "recruiter-outreach", {}))
+  act(() => publish({ type: "acp-status", status: "done" }))
+  expect(screen.getByText("Agent task completed.")).toBeInTheDocument()
+  act(() => prepareSkill("requirements-check"))
+  await act(() => runAgent("opencode", "requirements-check", {}))
+  act(() => publish({ type: "acp-status", status: "done" }))
+  expect(screen.getByRole("dialog")).toBeInTheDocument()
+  expect(navigate).not.toHaveBeenCalled()
 })
 
 it("reflects running, permission, login, completion and failure globally", async () => {

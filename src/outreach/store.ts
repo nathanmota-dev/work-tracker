@@ -33,6 +33,9 @@ export interface OutreachAttempt extends AttemptLike {
   credit_refunded: number;
   refund_eligible_until: string | null;
   message_body: string | null;
+  /** The follow-up an agent drafted, sent from Follow-ups. */
+  draft_message?: string | null;
+  drafted_at?: string | null;
   state: OutreachState;
   accepted_at: string | null;
   replied_at: string | null;

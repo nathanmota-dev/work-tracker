@@ -30,7 +30,7 @@ function baseSkillPrompt(skill: string, params: Record<string, string>): string 
     case "recruiter-outreach":
       return `Use the work-tracker-recruiter-outreach skill. Find technical recruiters at ${
         params.company ?? "the target companies"
-      }${params.location ? ` who hire in ${params.location}` : ""}, prioritize them, and (with my confirmation) send connection requests. Record each via \`work-tracker recruiter add\`.`;
+      }${params.location ? ` who hire in ${params.location}` : ""} and prioritize them. Save every prioritized person as soon as you rank them with \`work-tracker recruiter add --status suggested\`, including the company URN, mutual count, priority, priority signal and the connection note you drafted. Do not send connection requests or messages: I review and send them from Work Tracker.`;
     case "profile-optimizer":
       return `Use the work-tracker-profile-optimizer skill. ${profileTarget(params)}Audit my LinkedIn profile, report ranked pitfalls, and record the metrics + score via \`work-tracker metric record\`.`;
     case "experience-bank":
@@ -41,7 +41,7 @@ function baseSkillPrompt(skill: string, params: Record<string, string>): string 
         params.jobIds ?? "(none provided)"
       }. Produce tailored Typst resumes, cover letters, and gap reports, and record each via \`work-tracker application add\`.`;
     case "outreach-tracker":
-      return `Use the work-tracker-outreach-tracker skill. Review due actions, draft follow-ups, and request confirmation before sending. Record changes with work-tracker outreach.`;
+      return `Use the work-tracker-outreach-tracker skill. Review due actions, detect replies, and save each follow-up you draft with \`work-tracker outreach draft\`. Do not send messages: I review and send them from Work Tracker. Record other changes with work-tracker outreach and request confirmation before withdrawing an invitation.`;
     case "portal-filler":
       if (params.manifestPath) return `Use the work-tracker-portal-filler skill in its managed PDF mode. Read ${JSON.stringify(params.manifestPath)}. Use exactly the validated PDF identified there. Write the fill result to its resultPath, preserve the existing application ID, and stop for human review without clicking Submit.`;
       return `Use the work-tracker-portal-filler skill for ${params.url ?? params.jobIds ?? "the selected application"}. Fill the portal and stop for human review before submission.`;

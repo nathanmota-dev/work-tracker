@@ -28,6 +28,7 @@ import { handleProfileResume } from "../profile/resume-http.ts";
 import { VariantService } from "../variants/service.ts";
 import { handleVariants } from "../variants/http.ts";
 import { handleAts } from "../ats/http.ts";
+import { handleContactActions } from "../recruiter/http.ts";
 
 type Acp = Pick<SessionManager, "run" | "cancel"> & Partial<Pick<SessionManager, "isRunning" | "permissions">>;
 type Broadcast = (event: unknown) => void;
@@ -172,6 +173,8 @@ export async function routeApi(path: string, req: Request, context: Context): Pr
     const busy = () => !!(context.acp.isRunning || context.preparation?.isBusy || integrationTesting() || chromeLoginOpening());
     return handleWorkspaceBackup(path, req, { busy, broadcast: context.broadcast });
   }
+  if (path === "/api/recruiters/connect" || path === "/api/outreach/send")
+    return handleContactActions(path, req, () => !!(context.acp.isRunning || context.preparation?.isBusy || integrationTesting() || chromeLoginOpening()), context.broadcast);
   if (path.startsWith("/api/interviews/")) return handleInterviews(path, req, context.broadcast);
   if (path.startsWith("/api/jobs/")) {
     return handleJobAction(path, req, context.broadcast);

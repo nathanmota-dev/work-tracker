@@ -10,6 +10,7 @@
  *   blocked  List individuals blocked for a --company-urn.
  *   budget   Show or set (--plan --remaining --allotment --rollover-cap --reserve-floor) InMail budget.
  *   withdraw Withdraw a pending invite (browser) + mark invite_ignored + block.
+ *   draft    Save the follow-up drafted for an attempt (--id, --message); the user sends it from Follow-ups.
  *
  * Honors require_send_consent: this CLI never *sends* anything to LinkedIn on
  * its own except `withdraw` (an explicit, user-invoked action). Skills do the
@@ -189,6 +190,23 @@ async function withdrawCmd(flags: Flags): Promise<void> {
   console.log(`outreach #${id} → invite_ignored (${withdrawn ? "withdrawn" : "degraded"})`);
 }
 
+async function draftCmd(flags: Flags): Promise<void> {
+  const id = int(flags, "id");
+  if (id === undefined) {
+    console.error("error: missing --id");
+    process.exit(1);
+  }
+  const { saveDraft } = await import("../outreach/drafts.ts");
+  try {
+    saveDraft(id, reqStr(flags, "message"));
+  } catch (err) {
+    console.error(`error: ${err instanceof Error ? err.message : String(err)}`);
+    process.exit(1);
+  }
+  await notifyOutreach();
+  console.log(`outreach #${id} draft saved`);
+}
+
 const commands: Record<string, (flags: Flags) => void | Promise<void>> = {
   log: logCmd,
   update: updateCmd,
@@ -198,6 +216,7 @@ const commands: Record<string, (flags: Flags) => void | Promise<void>> = {
   blocked: blockedCmd,
   budget: budgetCmd,
   withdraw: withdrawCmd,
+  draft: draftCmd,
 };
 
 export async function outreachCmd(sub: string, flags: Flags): Promise<void> {
@@ -205,7 +224,7 @@ export async function outreachCmd(sub: string, flags: Flags): Promise<void> {
   if (command) return command(flags);
   console.error(
     `unknown outreach subcommand: ${sub}\n` +
-      `usage: work-tracker outreach log|update|check|due|list|blocked|budget|withdraw`,
+      `usage: work-tracker outreach log|update|check|due|list|blocked|budget|withdraw|draft`,
   );
   process.exit(1);
 }

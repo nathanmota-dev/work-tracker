@@ -14,6 +14,7 @@ import {
 import { db } from "../db/index.ts";
 import { DEFAULT_OUTREACH_CONFIG } from "../paths.ts";
 import { withdrawInvitation } from "../mcp/withdraw.ts";
+import { saveDraft } from "../outreach/drafts.ts";
 import { cliSpies, databaseDouble } from "../test/doubles.ts";
 vi.mock("../outreach/store.ts", () => ({
   logAttempt: vi.fn(),
@@ -34,6 +35,7 @@ vi.mock("../paths.ts", async (original) => {
   };
 });
 vi.mock("../mcp/withdraw.ts", () => ({ withdrawInvitation: vi.fn() }));
+vi.mock("../outreach/drafts.ts", () => ({ saveDraft: vi.fn() }));
 const row = {
   id: 1,
   person_name: "One",
@@ -238,4 +240,16 @@ test("missing required fields, unknown actions and missing withdrawal rows do no
     await expect(outreachCmd(sub, flags)).rejects.toThrow("exit:1");
   expect(notifyOutreach).not.toHaveBeenCalled();
   expect(withdrawInvitation).not.toHaveBeenCalled();
+});
+
+test("draft saves the follow-up for an attempt and reports a missing id or a rejected message", async () => {
+  vi.mocked(saveDraft).mockReset();
+  await outreachCmd("draft", { id: "1", message: "Hi again" });
+  expect(saveDraft).toHaveBeenCalledWith(1, "Hi again");
+  expect(notifyOutreach).toHaveBeenCalled();
+  expect(output.log).toHaveBeenCalledWith("outreach #1 draft saved");
+  await expect(outreachCmd("draft", { message: "Hi" })).rejects.toThrow("exit:1");
+  vi.mocked(saveDraft).mockImplementationOnce(() => { throw new Error("The message is empty."); });
+  await expect(outreachCmd("draft", { id: "1", message: " " })).rejects.toThrow("exit:1");
+  expect(output.error).toHaveBeenCalledWith("error: The message is empty.");
 });

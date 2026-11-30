@@ -1,12 +1,13 @@
-import { fireEvent, render, screen, within } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { beforeEach, expect, it, vi } from "vitest"
 import { OutreachPage, reasonText } from "./outreach"
-import { useApi } from "@/lib/api"
+import { request, useApi } from "@/lib/api"
 import { runAgent } from "@/lib/agent"
 import { resetSkillInputsCache } from "@/lib/skill-inputs"
 vi.mock("@/lib/api", async (original) => ({
   ...(await original<typeof import("@/lib/api")>()),
   useApi: vi.fn(),
+  request: vi.fn(),
   useConnection: () => true,
 }))
 const agent = vi.hoisted(() => ({ running: false }))
@@ -112,4 +113,26 @@ it("reports errors and retries", () => {
   expect(screen.getByRole("alert")).toHaveTextContent("outreach offline")
   fireEvent.click(screen.getByRole("button", { name: "Try again" }))
   expect(refresh).toHaveBeenCalledOnce()
+})
+
+it("shows the follow-up the agent drafted, editable, and sends it through LinkedIn", async () => {
+  data.due = [{ ...data.due[0], draft_message: "Oi Ana, tudo bem?" }, { ...data.due[0], id: 2, person_username: "bia", actionKind: "withdraw", state: "invited", draft_message: "ignored" }]
+  vi.mocked(request).mockReset().mockRejectedValueOnce(new Error("Switch to Click Send")).mockResolvedValueOnce({ state: "followed_up" })
+  render(<OutreachPage />)
+  expect(screen.getAllByRole("form", { name: "Drafted follow-up" })).toHaveLength(1)
+  const draft = within(screen.getByRole("form", { name: "Drafted follow-up" }))
+  expect(draft.getByRole("textbox", { name: "Follow-up message" })).toHaveValue("Oi Ana, tudo bem?")
+  fireEvent.change(draft.getByRole("textbox", { name: "Follow-up message" }), { target: { value: "Oi Ana!" } })
+  fireEvent.click(draft.getByRole("button", { name: "Send follow-up" }))
+  expect(await draft.findByRole("alert")).toHaveTextContent("Switch to Click Send")
+  fireEvent.click(draft.getByRole("button", { name: "Send follow-up" }))
+  await waitFor(() => expect(draft.queryByRole("alert")).not.toBeInTheDocument())
+  expect(request).toHaveBeenLastCalledWith("outreach/send", { id: 1, message: "Oi Ana!" })
+  const writeText = vi.fn().mockResolvedValue(undefined)
+  Object.assign(navigator, { clipboard: { writeText } })
+  fireEvent.click(draft.getByRole("button", { name: "Copy" }))
+  expect(await draft.findByRole("button", { name: "Copied" })).toBeInTheDocument()
+  expect(writeText).toHaveBeenCalledWith("Oi Ana!")
+  fireEvent.change(draft.getByRole("textbox", { name: "Follow-up message" }), { target: { value: " " } })
+  expect(draft.getByRole("button", { name: "Send follow-up" })).toBeDisabled()
 })

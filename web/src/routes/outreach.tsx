@@ -11,6 +11,7 @@ import { AgentExecution } from "@/components/agent-panel"
 import { AgentRunNote, DiscoverLayout } from "@/components/discover-layout"
 import { useDefaultAgent } from "@/lib/default-agent"
 import { useSkillInputs } from "@/lib/skill-inputs"
+import { FollowupDraft } from "@/components/followup-draft"
 
 type Outreach = {
   funnel: Record<string, number>
@@ -42,6 +43,7 @@ function ActionCard({ row, onReview }: { row: Row; onReview?: () => void }) {
       action={onReview && <CardLinkButton label="Review" onClick={onReview} />}
     >
       <p className="text-sm text-muted-foreground">{reasonText(row.actionReason)}</p>
+      {row.actionKind === "followup" && typeof row.draft_message === "string" && row.draft_message && <FollowupDraft key={String(row.draft_message)} row={row} />}
     </EntityCard>
   )
 }

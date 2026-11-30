@@ -198,8 +198,11 @@ test("all bundled prompt templates handle defaults, prefix and optional context"
   ).toContain("Acme who hire in Brazil");
   expect(buildSkillPrompt("resume-tailor", {})).toContain("(none provided)");
   expect(buildSkillPrompt("outreach-tracker", {})).toContain(
-    "request confirmation before sending",
+    "work-tracker outreach draft",
   );
+  expect(buildSkillPrompt("outreach-tracker", {})).toContain("Do not send messages");
+  expect(buildSkillPrompt("recruiter-outreach", {})).toContain("work-tracker recruiter add --status suggested");
+  expect(buildSkillPrompt("recruiter-outreach", {})).toContain("Do not send connection requests");
   expect(buildSkillPrompt("portal-filler", {})).toContain(
     "selected application",
   );
