@@ -4,7 +4,7 @@ test('Interview prep reuses the cached company research until Refresh forces a n
   const at = new Date().toISOString()
   workspace.query(`INSERT INTO applications (status, attempt, origin, company_name, role_title, tracking_status, current_stage_id, stack_json, created_at, updated_at)
     VALUES ('submitted', 1, 'manual', 'Acme Corp', 'Backend Engineer', 'active', (SELECT id FROM application_stages WHERE key = 'applied'), '[]', '${at}', '${at}') RETURNING id`)
-  await workspace.go('Interview prep')
+  await workspace.visit('/interview-prep', 'Interview prep')
   const build = page.getByRole('button', { name: 'Build pack', exact: true })
   const form = page.getByRole('dialog', { name: 'Build a preparation pack' })
   const packs = () => workspace.query('SELECT body_md FROM interview_preps ORDER BY id').map(row => String(row.body_md).trim())

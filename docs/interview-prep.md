@@ -1,6 +1,6 @@
 # Preparação para entrevistas
 
-A página **Interview prep** (grupo Journey da sidebar) monta um pacote de preparação para uma candidatura. Ela dispara a skill empacotada `work-tracker-interview-prep` pelo mesmo caminho das outras skills: o backend sobe o agente via ACP, transmite o progresso e a skill grava o resultado pelo CLI `work-tracker`.
+A página **Interview prep** (aberta pelos botões **Prep** de Interviews e do dashboard, fora da sidebar) monta um pacote de preparação para uma candidatura. Ela dispara a skill empacotada `work-tracker-interview-prep` pelo mesmo caminho das outras skills: o backend sobe o agente via ACP, transmite o progresso e a skill grava o resultado pelo CLI `work-tracker`.
 
 ## Fluxo
 

@@ -6,7 +6,6 @@ export const routes = [
   ['Jobs', 'jobs', 'Discover opportunities'],
   ['Applications', 'applications', 'New application'],
   ['Interviews', 'interviews', 'Make space for the conversations that move you forward.'],
-  ['Interview prep', 'interview-prep', 'Walk into every round with likely questions, grounded answers and a consistency brief.'],
   ['Contacts', 'contacts', 'Preview connection sync'],
   ['Profile', 'profile', 'Personal details'],
   ['Resumes', 'resumes', 'Your base resume and the resumes tailored from it for a role and stack, reused for every job that matches. Approving a tailored resume in Apply saves it here too.'],
@@ -27,7 +26,7 @@ for (const populated of [false, true]) {
         expect(await page.locator('[data-sidebar="sidebar"]').getByRole('group').evaluateAll(groups =>
           groups.map(group => [group.getAttribute('aria-label'), Array.from(group.querySelectorAll('a')).map(link => link.getAttribute('aria-label'))])
         )).toEqual([
-          ['Overview', ['Dashboard']], ['Journey', ['Jobs', 'Applications', 'Interviews', 'Interview prep', 'Contacts']],
+          ['Overview', ['Dashboard']], ['Journey', ['Jobs', 'Applications', 'Interviews', 'Contacts']],
           ['You', ['Profile', 'Resumes', 'LinkedIn']],
           ['Tools', ['Agent', 'Settings']],
         ])
@@ -127,4 +126,11 @@ test('legacy links: the LinkedIn tab of Profile opens the LinkedIn page', async 
   await workspace.visit('/profile?tab=linkedin', 'LinkedIn')
   await expect(page).toHaveURL(/#\/linkedin\/?$/)
   await expect(page.locator('[data-sidebar="sidebar"] a[aria-current="page"]')).toHaveAccessibleName('LinkedIn')
+})
+
+test('Interview prep opens from Interviews and its back arrow returns there', async ({ workspace, page }) => {
+  await expect(page.locator('[data-sidebar="sidebar"]').getByRole('link', { name: 'Interview prep', exact: true })).toHaveCount(0)
+  await workspace.visit('/interview-prep', 'Interview prep')
+  await page.getByRole('link', { name: 'Back to Interviews' }).click()
+  await workspace.ready('Interviews')
 })

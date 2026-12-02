@@ -46,6 +46,7 @@ export const workspacePages = [
   { path: "applications", title: "Applications", icon: ClipboardCheck, component: ApplicationsPage },
   { path: "answers", title: "Answers", icon: ClipboardList, component: AnswersPage },
   { path: "interviews", title: "Interviews", icon: CalendarClock, component: InterviewsPage },
+  // Prep for an interview, opened from Interviews; not a sidebar entry.
   { path: "interview-prep", title: "Interview prep", icon: GraduationCap, component: InterviewPrepPage },
   { path: "activity", title: "Activity", icon: Activity, component: ActivityPage },
 ] as const

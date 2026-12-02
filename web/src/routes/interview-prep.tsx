@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { Briefcase, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { BackButton } from "@/components/back-button"
 import { AgentConversation } from "@/components/agent-conversation"
 import { WorkspaceActions } from "@/components/launch-form"
 import { FilterBar, FilterSearch, FilterSelect } from "@/components/filter-bar"
@@ -85,6 +86,7 @@ export function InterviewPrepPage() {
   return (
     <Page
       title="Interview prep"
+      back={<BackButton href="#/interviews" label="Back to Interviews" />}
       description="Walk into every round with likely questions, grounded answers and a consistency brief."
       actions={<Button size="sm" disabled={!open.length || agent.running} onClick={() => setBuilding({})}><Plus /> Build pack</Button>}
     >
