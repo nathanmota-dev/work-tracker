@@ -16,6 +16,14 @@ fonts and margins. Preserve all LaTeX comments, including commented certificatio
 comments are not evidence that a certification has been earned. Show education by
 completion date. Do not invent missing accomplishments or metrics.
 
+## Summary section
+
+When the resume has both an experience section and an education section, remove
+the summary section (Summary, About, Profile, Objective, Sobre, Resumo or Perfil)
+from the generated resume, including its heading: with both in place it only
+repeats them and takes space. Keep and tailor the summary only when the resume
+lacks experience or education. Record a removed summary in `changes`.
+
 ## Profile evidence
 
 The profile at `profilePath` is the candidate's one structured source, built by
@@ -39,7 +47,8 @@ profile, not for one posting: `target.role` (`frontend`, `backend`, `fullstack` 
 
 - Tailor the resume for that role and those stacks. Highlight the stacks and choose
   the projects and experience that prove them.
-- Write the summary for the role, without naming a company or a posting.
+- When the resume keeps a summary (see Summary section), write it for the role,
+  without naming a company or a posting.
 - Follow `target.language` (`pt` or `en`); `auto` keeps the language of the base LaTeX.
 - `coverPath` is null: do not write a cover letter.
 - Write `selectionPath` with the same fields as for a job, plus `target`.

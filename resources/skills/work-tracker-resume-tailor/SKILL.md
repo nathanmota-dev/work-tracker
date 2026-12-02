@@ -112,7 +112,7 @@ Transform the base resume for the specific role:
 1. **Reorder experience bullets** — lead with role-relevant work
 2. **Pull from the experience bank** — inject the highest-matching `$WORK_TRACKER_HOME/experience/` entries (by tag overlap with the job's requirements/stack) that strengthen this role, even if absent from the base resume. Keep the resume concise: swap weaker base bullets for stronger bank-backed ones rather than just appending.
 3. **Rephrase descriptions** — echo job description language for ATS matching
-4. **Adjust summary/objective** — target the specific role and company
+4. **Drop or adjust the summary/objective** — when the resume has both experience and education, remove the summary section (Summary, About, Objective, Sobre); it only repeats them. Otherwise, target it at the specific role and company
 5. **Surface relevant projects** — pull from LinkedIn projects/OSS that match
 6. **Keyword injection** — ensure critical ATS terms appear naturally
 7. **Preserve format** — maintain the user's Typst structure, tone, and style
