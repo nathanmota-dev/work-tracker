@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react"
 import { expect, it, vi } from "vitest"
 import { RunRecovery } from "@/components/run-recovery"
 import type { PreparationRun } from "@/lib/preparation"
-const run = (status: PreparationRun["status"], recovery: Partial<PreparationRun["recovery"]>) => ({ id: "run-1", status, recovery: { checkpoints: [], retryFrom: null, reviewRequired: false, summary: null, ...recovery } }) as unknown as PreparationRun
+const run = (status: PreparationRun["status"], recovery: Partial<PreparationRun["recovery"]>) => ({ id: "run-1", status, recovery: { checkpoints: [], retryFrom: null, summary: null, ...recovery } }) as unknown as PreparationRun
 it("renders nothing while a run has nothing to retry", () => {
   const { container } = render(<RunRecovery run={run("completed", {})} disabled={false} onRetry={vi.fn()} />)
   expect(container).toBeEmptyDOMElement()
@@ -21,17 +21,15 @@ it.each([
   expect(screen.getByRole("status")).toHaveTextContent("Stopped.")
   expect(screen.getByText("Kept: source snapshot and base PDF, tailored sources.")).toBeInTheDocument()
   fireEvent.click(screen.getByRole("button", { name: label }))
-  expect(onRetry).toHaveBeenCalledWith(false)
+  expect(onRetry).toHaveBeenCalledOnce()
 })
-it("requires the candidate's review before filling again after an unknown portal outcome", () => {
+it("fills again after an unknown portal outcome without a review step", () => {
   const onRetry = vi.fn()
-  render(<RunRecovery run={run("interrupted", { retryFrom: "filling", reviewRequired: true, summary: "Review the portal." })} disabled={false} onRetry={onRetry} />)
+  render(<RunRecovery run={run("interrupted", { retryFrom: "filling", summary: "The portal may hold a partial fill." })} disabled={false} onRetry={onRetry} />)
   expect(screen.queryByText(/Kept:/)).not.toBeInTheDocument()
-  const button = screen.getByRole("button", { name: "Fill again" })
-  expect(button).toBeDisabled()
-  fireEvent.click(screen.getByRole("checkbox", { name: "I reviewed the portal in the browser" }))
-  fireEvent.click(button)
-  expect(onRetry).toHaveBeenCalledWith(true)
+  expect(screen.queryByRole("checkbox")).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole("button", { name: "Fill again" }))
+  expect(onRetry).toHaveBeenCalledOnce()
 })
 it("disables retry while another execution is active", () => {
   render(<RunRecovery run={run("failed", { retryFrom: "compiling" })} disabled onRetry={vi.fn()} />)

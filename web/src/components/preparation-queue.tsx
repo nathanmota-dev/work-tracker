@@ -66,7 +66,7 @@ function BatchView({ batch, disabled, act }: { batch: PreparationBatch; disabled
         <a className="text-sm underline" href={batchReviewHref(batch.id)}>Review batch</a>
         {batch.status === "active" && <Button size="sm" variant="outline" disabled={disabled} onClick={() => act("pause", { batchId: batch.id })}>Pause</Button>}
         {batch.status === "paused" && <Button size="sm" disabled={disabled} onClick={() => act("resume", { batchId: batch.id })}>Resume</Button>}
-        {open && batch.items.some(item => item.retryable && !item.reviewRequired) && <Button size="sm" variant="outline" disabled={disabled} onClick={() => act("retry", { batchId: batch.id })}>Retry failed</Button>}
+        {open && batch.items.some(item => item.retryable) && <Button size="sm" variant="outline" disabled={disabled} onClick={() => act("retry", { batchId: batch.id })}>Retry failed</Button>}
         {open && <Button size="sm" variant="outline" disabled={disabled} onClick={() => act("cancel", { batchId: batch.id })}>Cancel batch</Button>}
       </div>
     </div>
@@ -77,7 +77,6 @@ function BatchView({ batch, disabled, act }: { batch: PreparationBatch; disabled
   </section>
 }
 function ItemRow({ item, open, disabled, act }: { item: PreparationBatchItem; open: boolean; disabled: boolean; act: Act }) {
-  const [reviewed, setReviewed] = useState(false)
   const name = `${item.company} · ${item.title}`
   const hint = HINTS[`${item.phase}:${item.status}`] ?? HINTS[item.status]
   return <li aria-label={`${item.position}. ${name}`} className="space-y-1 py-2">
@@ -88,12 +87,11 @@ function ItemRow({ item, open, disabled, act }: { item: PreparationBatchItem; op
       {item.holdsPortal && <Status value="holds the portal" />}
       <div className="ml-auto flex flex-wrap items-center gap-2">
         <a className="text-sm underline" href={applyHref(item)} aria-label={`Open ${name} application`}>Open application</a>
-        {open && item.retryable && <Button size="sm" variant="outline" aria-label={`Retry ${name}`} disabled={disabled || (item.reviewRequired && !reviewed)} onClick={() => act("retry", { batchId: item.batchId, itemId: item.id, reviewed })}>{item.status === "waiting_for_sign_in" ? "Retry after sign-in" : "Retry"}</Button>}
+        {open && item.retryable && <Button size="sm" variant="outline" aria-label={`Retry ${name}`} disabled={disabled} onClick={() => act("retry", { batchId: item.batchId, itemId: item.id })}>{item.status === "waiting_for_sign_in" ? "Retry after sign-in" : "Retry"}</Button>}
         {open && !["completed", "cancelled"].includes(item.status) && <Button size="sm" variant="ghost" aria-label={`Cancel ${name}`} disabled={disabled} onClick={() => act("cancel", { batchId: item.batchId, itemId: item.id })}>Cancel</Button>}
       </div>
     </div>
     {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
     {item.error && <p className="text-xs text-destructive">{item.error}</p>}
-    {open && item.reviewRequired && <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={reviewed} onChange={e => setReviewed(e.target.checked)} />I reviewed this portal in the browser; fill it again</label>}
   </li>
 }

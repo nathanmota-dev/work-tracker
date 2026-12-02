@@ -7,14 +7,14 @@ import { desktopDouble } from "@/test/doubles"
 
 const item = (position: number, fields: Partial<PreparationBatchItem>): PreparationBatchItem => ({
   id: `item-${position}`, batchId: "batch-1", position, jobId: position, company: `Company ${position}`, title: "Engineer", applicationId: null, runId: null,
-  phase: "queued", status: "pending", attempts: 0, holdsPortal: false, reviewRequired: false, retryable: false, extra: "", error: null, result: "pending", adjustment: null, updatedAt: "2026-10-19T12:00:00Z", ...fields,
+  phase: "queued", status: "pending", attempts: 0, holdsPortal: false, retryable: false, extra: "", error: null, result: "pending", adjustment: null, updatedAt: "2026-10-19T12:00:00Z", ...fields,
 })
 const batch = (fields: Partial<PreparationBatch> = {}): PreparationBatch => ({
   id: "batch-1", status: "active", pauseReason: null, provider: "opencode", model: null, extra: "", sourceVersion: "v1", createdAt: "2026-10-19T12:00:00Z", updatedAt: "2026-10-19T12:00:00Z", counts: {}, summary: { prepared: 0, filled: 0, submitted: 0, failed: 0, cancelled: 0, pending: 5 },
   items: [
     item(1, { phase: "in_review", status: "waiting_for_user", holdsPortal: true, applicationId: 11, runId: "run-1", attempts: 2 }),
     item(2, { phase: "tailoring", status: "failed", retryable: true, error: "Synthetic agent failure", runId: "run-2" }),
-    item(3, { phase: "filling", status: "interrupted", retryable: true, reviewRequired: true, runId: "run-3" }),
+    item(3, { phase: "filling", status: "interrupted", retryable: true, runId: "run-3" }),
     item(4, { phase: "ready_for_review", status: "waiting_for_user", runId: "run-4" }),
     item(5, { phase: "queued", status: "cancelled" }),
   ],
@@ -63,7 +63,7 @@ it("pauses, retries failed items, cancels and refreshes the queue", async () => 
   await waitFor(() => expect(desktop.request).toHaveBeenCalledWith("preparation-batches/retry", { batchId: "batch-1" }))
   await waitFor(() => expect(screen.getByRole("button", { name: "Retry Company 2 · Engineer" })).toBeEnabled())
   fireEvent.click(screen.getByRole("button", { name: "Retry Company 2 · Engineer" }))
-  await waitFor(() => expect(desktop.request).toHaveBeenCalledWith("preparation-batches/retry", { batchId: "batch-1", itemId: "item-2", reviewed: false }))
+  await waitFor(() => expect(desktop.request).toHaveBeenCalledWith("preparation-batches/retry", { batchId: "batch-1", itemId: "item-2" }))
   await waitFor(() => expect(screen.getByRole("button", { name: "Cancel Company 4 · Engineer" })).toBeEnabled())
   fireEvent.click(screen.getByRole("button", { name: "Cancel Company 4 · Engineer" }))
   await waitFor(() => expect(desktop.request).toHaveBeenCalledWith("preparation-batches/cancel", { batchId: "batch-1", itemId: "item-4" }))
@@ -73,14 +73,13 @@ it("pauses, retries failed items, cancels and refreshes the queue", async () => 
   expect(desktop.request.mock.calls.filter(([path]) => path === "preparation-batches").length).toBeGreaterThan(1)
 })
 
-it("fills again after an unknown outcome only once the portal was reviewed", async () => {
+it("fills again after an unknown outcome without a review step", async () => {
   render(<PreparationQueue />)
   const retry = await screen.findByRole("button", { name: "Retry Company 3 · Engineer" })
-  await waitFor(() => expect(screen.getByRole("button", { name: "Pause" })).toBeEnabled())
-  expect(retry).toBeDisabled()
-  fireEvent.click(screen.getByRole("checkbox", { name: /I reviewed this portal/ }))
+  await waitFor(() => expect(retry).toBeEnabled())
+  expect(screen.queryByRole("checkbox")).not.toBeInTheDocument()
   fireEvent.click(retry)
-  await waitFor(() => expect(desktop.request).toHaveBeenCalledWith("preparation-batches/retry", { batchId: "batch-1", itemId: "item-3", reviewed: true }))
+  await waitFor(() => expect(desktop.request).toHaveBeenCalledWith("preparation-batches/retry", { batchId: "batch-1", itemId: "item-3" }))
 })
 
 it("explains pauses after a restart, resumes and reports failed operations", async () => {

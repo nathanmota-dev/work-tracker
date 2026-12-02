@@ -37,7 +37,7 @@ function retryPhase(phase: PreparationPhase, checkpoints: RecoveryCheckpoint[]):
   return checkpoints.includes("sources") ? "tailoring" : "preparing";
 }
 
-function summary(status: PreparationRun["status"], phase: PreparationPhase, from: NonNullable<RunRecovery["retryFrom"]>, checkpoints: RecoveryCheckpoint[], review: boolean): string {
+function summary(status: PreparationRun["status"], phase: PreparationPhase, from: NonNullable<RunRecovery["retryFrom"]>, checkpoints: RecoveryCheckpoint[], partial: boolean): string {
   // An unknown stored phase (legacy or partial rows) still gets a readable summary.
   const label = LABELS[phase] ?? "this execution";
   const title = `${label[0]!.toUpperCase()}${label.slice(1)}`;
@@ -45,7 +45,7 @@ function summary(status: PreparationRun["status"], phase: PreparationPhase, from
     : status === "cancelled" ? `${title} was cancelled.`
       : status === "waiting_for_sign_in" ? `${title} is waiting for sign-in. Complete it in the browser first.`
         : `${title} failed.`;
-  if (review) return `${lead} The agent stopped without reporting a result, so the portal may hold a partial fill. Review it in the browser and confirm before filling again with the same resume.`;
+  if (partial) return `${lead} The agent stopped without reporting a result, so the portal may hold a partial fill. Filling again reuses the same resume.`;
   if (from === "preparing") return `${lead} Retrying starts this execution again.`;
   const kept = (["compiled", "tailored", "sources"] as const).find(item => checkpoints.includes(item) && (item !== "compiled" || from === "filling"));
   return `${lead} Retrying continues from ${LABELS[from]}${kept ? ` ${KEPT[kept]}` : ""}.`;
@@ -55,9 +55,9 @@ function summary(status: PreparationRun["status"], phase: PreparationPhase, from
 export function deriveRecovery(run: Pick<PreparationRun, "status" | "phase" | "artifacts">, stored: StoredRecovery): RunRecovery {
   const checkpoints = checkpointsFor(stored, run.artifacts);
   const from = STOPPED.includes(run.status) ? retryPhase(run.phase, checkpoints) : null;
-  if (!from) return { checkpoints, retryFrom: null, reviewRequired: false, summary: null };
-  const reviewRequired = from === "filling" && stored.portal === "started";
-  return { checkpoints, retryFrom: from, reviewRequired, summary: summary(run.status, run.phase, from, checkpoints, reviewRequired) };
+  if (!from) return { checkpoints, retryFrom: null, summary: null };
+  const partial = from === "filling" && stored.portal === "started";
+  return { checkpoints, retryFrom: from, summary: summary(run.status, run.phase, from, checkpoints, partial) };
 }
 
 /** Change a run's persisted recovery state; runs inside the caller's transaction when there is one. */

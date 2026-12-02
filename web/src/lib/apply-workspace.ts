@@ -77,30 +77,30 @@ export function useApplyWorkspace(search: ReviewSearch, review: boolean, reviewL
   }
   const messages = useMemo(() => preparationMessages(run?.events ?? [], run?.status), [run?.events, run?.status])
   const agentFields = review ? {} : { provider: fillAgent.provider, model: fillAgent.model || undefined }
-  function body(kind: ApplyKind, reviewed: boolean) {
+  function body(kind: ApplyKind) {
     switch (kind) {
       case "generate": return { jobId: search.jobId, applicationId: search.applicationId ?? run?.application_id, provider: selectedProvider?.id, model: effectiveModel || undefined, extra }
       case "description": return { jobId: search.jobId, description }
       case "submitted": return { runId: pdfRun?.id, applicationId: pdfRun?.application_id ?? undefined }
       case "approve": return { runId: pdfRun?.id, versionId: version?.id }
-      case "retry": return { runId: run?.id, extra, reviewed, ...agentFields }
+      case "retry": return { runId: run?.id, extra, ...agentFields }
       case "fill": return { runId: pdfRun?.id, extra, versionId: version?.id, ...agentFields }
       case "cancel": return { runId: run?.id, extra }
     }
   }
   /** The execution to fill: a newly chosen base or saved resume is put in use first. */
   async function fillTarget() {
-    if (!resume.replacement) return { payload: body("fill", false), runId: pdfRun?.id, applicationId: pdfRun?.application_id }
+    if (!resume.replacement) return { payload: body("fill"), runId: pdfRun?.id, applicationId: pdfRun?.application_id }
     const used = await startUsing(resume.replacement, { jobId: search.jobId, applicationId: search.applicationId ?? run?.application_id ?? undefined })
     context.update(previous => ({ ...previous, runId: used.id, resume: undefined }))
     openApply(search.jobId, used.application_id ?? undefined, used.id)
     return { payload: { runId: used.id, extra, ...agentFields }, runId: used.id, applicationId: used.application_id }
   }
-  async function action(kind: ApplyKind, reviewed = false) {
+  async function action(kind: ApplyKind) {
     setPending(true); setError(""); setNotice("")
     try {
       const target = kind === "fill" ? await fillTarget() : undefined
-      const payload = target ? target.payload : body(kind, reviewed)
+      const payload = target ? target.payload : body(kind)
       const value = await request<{ id?: string; application_id?: number | null } & Partial<SubmissionConfirmation>>(`application-preparation/${kind}`, payload)
       if (kind === "submitted") setNotice(value.alreadySubmitted ? "This submission was already confirmed. The application stays on the board." : SUBMISSION_CONFIRMED)
       if (kind === "generate" && value.id) { context.update(previous => ({ ...previous, runId: value.id })); openApply(search.jobId, "applicationId" in payload ? payload.applicationId : undefined, value.id) }

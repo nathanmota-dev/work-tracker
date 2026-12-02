@@ -12,7 +12,7 @@ vi.mock("@tanstack/react-router", () => ({ useSearch: () => search }))
 vi.mock("@/components/pdf-viewer", () => ({ PdfViewer: ({ title, artifact }: { title: string; artifact?: { id: string } }) => <section aria-label={title}>{artifact?.id ?? "empty"}</section> }))
 const item = (n: number, fields: Partial<PreparationBatchItem> = {}): PreparationBatchItem => ({
   id: `i${n}`, batchId: "batch", position: n, jobId: n, applicationId: n, runId: `r${n}`, title: `Role ${n}`, company: `Company ${n}`,
-  phase: "ready_for_review", status: "waiting_for_user", attempts: 1, holdsPortal: false, reviewRequired: false, retryable: false,
+  phase: "ready_for_review", status: "waiting_for_user", attempts: 1, holdsPortal: false, retryable: false,
   extra: "", error: null, updatedAt: "2026-10-20", result: "prepared", adjustment: null, ...fields,
 })
 let state: PreparationQueueState
@@ -22,7 +22,7 @@ const batch = () => state.batches[0]!
 function preparation(n: number): PreparationDetails {
   return {
     job: { id: n, title: `Role ${n}`, company_name: `Company ${n}`, description: "React role", archived_at: null, link: `https://example.test/${n}` }, busy: false, applicationStatus: "draft", uploadedRunId: `r${n}`, journey: null,
-    runs: [{ id: `r${n}`, job_id: n, application_id: n, status: "completed", phase: "review", artifacts: [{ id: `base-${n}`, kind: "base", pages: 1, warnings: [] }, { id: `pdf-${n}`, kind: "tailored", pages: 1, warnings: [] }], events: [], recovery: { checkpoints: ["compiled"], retryFrom: null, reviewRequired: false, summary: null }, report: "Synthetic report", provider: "fake", model: null, error: null, created_at: "2026-10-20", updated_at: "2026-10-20" }],
+    runs: [{ id: `r${n}`, job_id: n, application_id: n, status: "completed", phase: "review", artifacts: [{ id: `base-${n}`, kind: "base", pages: 1, warnings: [] }, { id: `pdf-${n}`, kind: "tailored", pages: 1, warnings: [] }], events: [], recovery: { checkpoints: ["compiled"], retryFrom: null, summary: null }, report: "Synthetic report", provider: "fake", model: null, error: null, created_at: "2026-10-20", updated_at: "2026-10-20" }],
     documents: [{ id: `pdf-${n}`, runId: `r${n}`, applicationId: n, pdfHash: `hash-${n}`, sourceVersion: "v1", text: `Tailored ${n}`, baseText: `Base ${n}`, description: "React role", extra: "", data: null, approvedAt: null, createdAt: "2026-10-20", usedAt: null, submittedAt: null }],
   }
 }
@@ -125,17 +125,14 @@ it("keeps a rejected adjustment draft and previous PDF, prevents duplicate reque
   expect(screen.getByRole("button", { name: "Fill application" })).toBeDisabled()
 })
 
-it("requires portal review before retry, resumes pending work and reconnects to fresh batch results", async () => {
+it("retries an interrupted fill, resumes pending work and reconnects to fresh batch results", async () => {
   search.itemId = "i3"
   batch().status = "paused"; batch().pauseReason = "restart"
-  batch().items[2] = { ...batch().items[2]!, phase: "filling", status: "interrupted", reviewRequired: true }
+  batch().items[2] = { ...batch().items[2]!, phase: "filling", status: "interrupted", retryable: true }
   render(<ApplyPage />)
   expect(await screen.findByText(/The app restarted/)).toBeInTheDocument()
-  const retry = screen.getByRole("button", { name: "Retry this item" })
-  expect(retry).toBeDisabled()
-  fireEvent.click(screen.getByRole("checkbox", { name: /I reviewed this portal/ }))
-  fireEvent.click(retry)
-  await waitFor(() => expect(desktop.request).toHaveBeenCalledWith("preparation-batches/retry", { batchId: "batch", itemId: "i3", reviewed: true }))
+  fireEvent.click(screen.getByRole("button", { name: "Retry this item" }))
+  await waitFor(() => expect(desktop.request).toHaveBeenCalledWith("preparation-batches/retry", { batchId: "batch", itemId: "i3" }))
   await waitFor(() => expect(screen.getByRole("button", { name: "Resume pending work" })).toBeEnabled())
   fireEvent.click(screen.getByRole("button", { name: "Resume pending work" }))
   await waitFor(() => expect(desktop.request).toHaveBeenCalledWith("preparation-batches/resume", { batchId: "batch" }))

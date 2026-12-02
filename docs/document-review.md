@@ -59,8 +59,8 @@ O manifesto de preenchimento leva a versão aprovada, seu hash e o caminho exato
 PDF. O agente deve identificar esses mesmos valores no resultado após confirmar o
 upload. Divergências ou alteração dos bytes são rejeitadas; um resultado inválido
 não substitui o último preenchimento. A recuperação após reiniciar o app aplica
-as mesmas verificações. Se o resultado ficou desconhecido, revise o portal antes
-de tentar novamente.
+as mesmas verificações. Se o resultado ficou desconhecido, Fill again preenche o
+portal de novo com o mesmo currículo.
 
 O painel identifica a versão aprovada, a usada no portal e a enviada. I submitted
 in the browser congela a referência do último preenchimento na mesma transação da

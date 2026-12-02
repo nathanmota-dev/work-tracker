@@ -32,14 +32,11 @@ export type RecoveryCheckpoint = "sources" | "tailored" | "compiled" | "filled";
  * status, phase and persisted checkpoints; the desktop reads it after a restart.
  *
  * @property retryFrom Phase a retry continues from; null when nothing is pending.
- * @property reviewRequired The portal agent stopped without a result, so the
- *   portal may hold a partial fill. Filling again needs the candidate's review.
  * @property summary What stopped and what a retry does, for display.
  */
 export interface RunRecovery {
   checkpoints: RecoveryCheckpoint[];
   retryFrom: Exclude<PreparationPhase, "review"> | null;
-  reviewRequired: boolean;
   summary: string | null;
 }
 export interface PreparationRun {
@@ -181,7 +178,6 @@ export type BatchItemStatus = "pending" | "running" | "waiting_for_decision" | "
  *
  * @property holdsPortal Its form is waiting in the browser (or may hold a partial
  *   fill), so no other application is filled until it is submitted or cancelled.
- * @property reviewRequired The last fill stopped without a result; retrying it needs the candidate's review.
  */
 export interface PreparationBatchItem {
   id: string;
@@ -196,7 +192,6 @@ export interface PreparationBatchItem {
   status: BatchItemStatus;
   attempts: number;
   holdsPortal: boolean;
-  reviewRequired: boolean;
   retryable: boolean;
   extra: string;
   error: string | null;

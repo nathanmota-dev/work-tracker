@@ -8,7 +8,7 @@ type Props = { w: ApplyWorkspaceState; filling: boolean }
 export function RunProblems({ w, filling }: Props) {
   const { run } = w
   if (!run || (run.phase === "filling") !== filling) return null
-  const recovery = !w.review && <RunRecovery run={run} disabled={w.busy || w.archived || !w.live || w.submitted || (filling && w.fillBlocks.length > 0)} onRetry={reviewed => void w.action("retry", reviewed)} />
+  const recovery = !w.review && <RunRecovery run={run} disabled={w.busy || w.archived || !w.live || w.submitted || (filling && w.fillBlocks.length > 0)} onRetry={() => void w.action("retry")} />
   return <>
     {recovery}
     {run.error && <details open className="rounded-xl border border-destructive/30 p-4"><summary className="cursor-pointer text-sm text-destructive">Execution needs attention</summary><pre className="mt-3 max-h-56 overflow-auto whitespace-pre-wrap text-xs">{run.error}</pre></details>}

@@ -15,7 +15,7 @@ export function nextReviewAction(item: PreparationBatchItem): string {
   if (item.status === "completed") return "Submission confirmed. Continue to the next item."
   if (item.status === "waiting_for_decision") return "Decide the pending tool permission to continue."
   if (item.status === "waiting_for_sign_in") return "Finish signing in in the browser, then retry this item."
-  if (item.retryable) return item.reviewRequired ? "Review the portal before retrying this incomplete fill." : "Correct the error, then retry this item from its checkpoint."
+  if (item.retryable) return "Correct the error, then retry this item from its checkpoint."
   if (item.phase === "ready_for_review") return "Review the PDF below, request an adjustment or approve this version to queue its fill."
   if (item.phase === "waiting_for_fill" || item.phase === "filling" && item.status === "pending") return "The approved document is queued for filling when the agent and portal are free."
   if (item.phase === "in_review") return "Review the checklist below, complete pending fields and submit in the browser, then confirm individually."

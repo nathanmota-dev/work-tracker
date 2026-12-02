@@ -6,7 +6,7 @@ import { insertApplication, insertJob, memoryDatabase } from "../test/memory-db.
 import { snapshotSources, writeSnapshot, type SourcesSnapshot } from "./sources.ts";
 import { runRecord } from "./store.ts";
 import { batchItems, batchRow, setItem } from "./batch-store.ts";
-import { freezeSources, PreparationQueue, REVIEW_MESSAGE, type QueueService } from "./batch-queue.ts";
+import { freezeSources, PreparationQueue, type QueueService } from "./batch-queue.ts";
 import type { PreparationRun } from "./types.ts";
 
 vi.mock("../db/index.ts", async (original) => ({ ...(await original<typeof import("../db/index.ts")>()), db: vi.fn() }));
@@ -178,7 +178,7 @@ test("cancels a running item, then the whole batch, without touching finished re
   expect(() => queue.add({ batchId: batch.id, items: [{ jobId: jobs[0] }] })).toThrow("This batch was cancelled.");
 });
 
-test("retries failed items from their checkpoints; an unknown fill outcome needs an explicit review", () => {
+test("retries failed items from their checkpoints, including a fill with an unknown outcome", () => {
   const batch = create(3);
   const [first, second, third] = items(batch.id);
   runRow("gen", jobs[0]!, "failed", "preparing", '{"checkpoints":[]}');
@@ -188,17 +188,14 @@ test("retries failed items from their checkpoints; an unknown fill outcome needs
   setItem(d, third!.id, { status: "waiting_for_user", phase: "ready_for_review" });
   queue.pause({ batchId: batch.id });
   expect(() => queue.retry({ batchId: batch.id, itemId: third!.id })).toThrow("Only failed, interrupted or sign-in items can be retried.");
-  expect(queue.retry({ batchId: batch.id }).items.map(item => item.status)).toEqual(["pending", "interrupted", "waiting_for_user"]);
-  expect(() => queue.retry({ batchId: batch.id })).toThrow(REVIEW_MESSAGE);
-  expect(() => queue.retry({ batchId: batch.id, itemId: second!.id })).toThrow(REVIEW_MESSAGE);
-  queue.retry({ batchId: batch.id, itemId: second!.id, reviewed: true });
+  expect(queue.retry({ batchId: batch.id }).items.map(item => item.status)).toEqual(["pending", "pending", "waiting_for_user"]);
   vi.mocked(runRecord).mockImplementation(id => ({ id, recovery: { retryFrom: id === "gen" ? "preparing" : "filling" } }) as PreparationRun);
   queue.resume({ batchId: batch.id });
   queue.pump();
-  expect(service.retry).toHaveBeenCalledExactlyOnceWith({ runId: "gen", reviewed: false }, expect.objectContaining({ version: "v1" }));
+  expect(service.retry).toHaveBeenCalledExactlyOnceWith({ runId: "gen" }, expect.objectContaining({ version: "v1" }));
   stop("gen", "completed", ", phase = 'review'");
   queue.pump();
-  expect(service.retry).toHaveBeenLastCalledWith({ runId: "fill", reviewed: true }, undefined);
+  expect(service.retry).toHaveBeenLastCalledWith({ runId: "fill" }, undefined);
   expect(items(batch.id)[1]).toMatchObject({ status: "running", attempts: 1, options_json: "{}" });
   expect(() => queue.retry({ batchId: batch.id })).toThrow("No failed items to retry.");
 });

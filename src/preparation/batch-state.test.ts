@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { deriveItem, needsReview, SUPERSEDED_MESSAGE, type ItemSignals, type ItemState } from "./batch-state.ts";
+import { deriveItem, SUPERSEDED_MESSAGE, type ItemSignals, type ItemState } from "./batch-state.ts";
 
 const none: ItemSignals = { runStatus: null, runPhase: null, runError: null, decision: false, filled: false, portalStarted: false, approved: false, submitted: false, superseded: false };
 const queued: ItemState = { phase: "queued", status: "pending", error: null };
@@ -52,15 +52,11 @@ test("a requested retry stays pending and a refused start keeps its reason", () 
   expect(deriveItem({ phase: "tailoring", status: "failed", error: null }, failed)).toMatchObject({ error: "Agent failed" });
 });
 
-test("a fill that stopped without a result keeps the portal reserved and needs review", () => {
+test("a fill that stopped without a result keeps the portal reserved", () => {
   const stopped = { ...none, runStatus: "interrupted", runPhase: "filling", portalStarted: true } as const;
   expect(deriveItem({ phase: "filling", status: "running", error: null }, stopped)).toMatchObject({ phase: "filling", status: "interrupted", holdsPortal: true });
   expect(deriveItem({ phase: "filling", status: "pending", error: null }, stopped)).toMatchObject({ status: "pending", holdsPortal: true });
   expect(deriveItem({ phase: "filling", status: "running", error: null }, { ...stopped, portalStarted: false, runStatus: "failed" })).toMatchObject({ status: "failed", holdsPortal: false });
-  expect(needsReview(stopped)).toBe(true);
-  expect(needsReview({ ...stopped, runStatus: "running" })).toBe(false);
-  expect(needsReview({ ...stopped, runPhase: "tailoring" })).toBe(false);
-  expect(needsReview({ ...stopped, runStatus: null })).toBe(false);
 });
 
 test("cancelled items stay cancelled, even when the application is submitted later", () => {

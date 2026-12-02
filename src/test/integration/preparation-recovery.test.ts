@@ -81,7 +81,7 @@ test("generation interrupted during tailoring keeps its snapshot and continues i
   await until(run.id, value => value.phase === "tailoring");
   restart();
   const stopped = runOf(run.id);
-  expect(stopped).toMatchObject({ status: "interrupted", phase: "tailoring", recovery: { retryFrom: "tailoring", reviewRequired: false, checkpoints: ["sources"] } });
+  expect(stopped).toMatchObject({ status: "interrupted", phase: "tailoring", recovery: { retryFrom: "tailoring", checkpoints: ["sources"] } });
   expect(stopped.recovery.summary).toContain("The app closed during tailoring");
   expect(stopped.artifacts.map(item => item.kind)).toEqual(["base"]);
   delete modes["resume-tailor"];
@@ -118,16 +118,14 @@ test("a fill interrupted with an unknown outcome needs review and never regenera
   restart();
   // The persisted state stays readable after the restart, for the desktop to show on reconnection.
   const stopped = runOf(prepared.id);
-  expect(stopped).toMatchObject({ status: "interrupted", phase: "filling", recovery: { retryFrom: "filling", reviewRequired: true } });
+  expect(stopped).toMatchObject({ status: "interrupted", phase: "filling", recovery: { retryFrom: "filling" } });
   expect(stopped.recovery.summary).toContain("portal may hold a partial fill");
   expect(applications()).toEqual([expect.objectContaining({ fill_status: "failed", resume_path: application!.resume_path })]);
-  expect(() => service.retry({ runId: prepared.id })).toThrow("Review it in the browser");
-  expect(() => service.fill({ runId: prepared.id })).toThrow("Review it in the browser");
   delete modes["portal-filler"];
   calls.length = 0;
-  service.retry({ runId: prepared.id, reviewed: true });
+  service.retry({ runId: prepared.id });
   const done = await settled(prepared.id);
-  expect(done).toMatchObject({ status: "completed", recovery: { reviewRequired: false, retryFrom: null } });
+  expect(done).toMatchObject({ status: "completed", recovery: { retryFrom: null } });
   expect(done.artifacts).toEqual(prepared.artifacts);
   expect(calls).toEqual(["portal-filler"]);
   expect(applications()).toEqual([expect.objectContaining({ id: application!.id, fill_status: "filled", submission_status: "not_submitted", resume_path: application!.resume_path })]);
@@ -150,7 +148,7 @@ test("a pending sign-in during filling is retried without regenerating the resum
   modes["portal-filler"] = "login";
   service.fill({ runId: prepared.id });
   const waiting = await settled(prepared.id);
-  expect(waiting).toMatchObject({ status: "waiting_for_sign_in", recovery: { retryFrom: "filling", reviewRequired: false } });
+  expect(waiting).toMatchObject({ status: "waiting_for_sign_in", recovery: { retryFrom: "filling" } });
   delete modes["portal-filler"];
   calls.length = 0;
   service.retry({ runId: prepared.id });
@@ -186,7 +184,7 @@ test("restart rejects a portal receipt identifying a different document", async 
   const result = JSON.parse(readFileSync(resultPath, "utf8"));
   writeFileSync(resultPath, JSON.stringify({ ...result, versionId: "divergent-version" }));
   restart();
-  expect(runOf(prepared.id)).toMatchObject({ status: "interrupted", recovery: { reviewRequired: true } });
+  expect(runOf(prepared.id)).toMatchObject({ status: "interrupted", recovery: { retryFrom: "filling" } });
   expect(database.db().query("SELECT * FROM application_documents WHERE application_id = ?").all(prepared.application_id)).toEqual([]);
   expect(applications()).toEqual([expect.objectContaining({ fill_status: "failed" })]);
 }, 60000);

@@ -106,8 +106,8 @@ test("the queue state reports items, counts, derived completion, review needs an
   const view = state.batches.find(value => value.id === open)!;
   expect(view.counts).toEqual({ pending: 1, interrupted: 1 });
   expect(view.items).toEqual([
-    expect.objectContaining({ position: 1, title: "Second", company: "Example Corp", extra: "Focus", retryable: false, reviewRequired: false, holdsPortal: false }),
-    expect.objectContaining({ position: 2, title: "Third", phase: "filling", status: "interrupted", error: "The app closed", retryable: true, reviewRequired: true, holdsPortal: true, runId: "fill-run" }),
+    expect.objectContaining({ position: 1, title: "Second", company: "Example Corp", extra: "Focus", retryable: false, holdsPortal: false }),
+    expect.objectContaining({ position: 2, title: "Third", phase: "filling", status: "interrupted", error: "The app closed", retryable: true, holdsPortal: true, runId: "fill-run" }),
   ]);
   expect(state.portal).toEqual({ batchId: open, itemId: item(open, 2).id, applicationId: null, jobId: c, label: "Example Corp · Third" });
   setBatch(d, done, { status: "cancelled" });

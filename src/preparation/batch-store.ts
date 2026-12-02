@@ -4,7 +4,7 @@ import type { Database } from "../db/sqlite.ts";
 import { parseRecovery } from "./recovery.ts";
 import { PreparationError } from "./sources.ts";
 import { awaitingDecision } from "./store.ts";
-import { deriveItem, FINISHED, needsReview, RETRYABLE, type ItemSignals } from "./batch-state.ts";
+import { deriveItem, FINISHED, RETRYABLE, type ItemSignals } from "./batch-state.ts";
 import { reviewResult, reviewSummary } from "./batch-review.ts";
 import type { BatchItemPhase, BatchItemStatus, PreparationBatch, PreparationBatchItem, PreparationQueueState, ResumeSourcesConfig } from "./types.ts";
 
@@ -12,7 +12,7 @@ export type StoredBatch = { id: string; status: "active" | "paused" | "cancelled
 export type StoredItem = { id: string; batch_id: string; position: number; job_id: number; application_id: number | null; run_id: string | null; phase: BatchItemPhase; status: BatchItemStatus; attempts: number; holds_portal: number; options_json: string; error: string | null; created_at: string; updated_at: string };
 export type RunnableItem = StoredItem & Pick<StoredBatch, "provider" | "model" | "sources_json" | "source_version"> & { batch_extra: string };
 /** Per-item options: context overriding the batch's and a retry confirmed after reviewing the portal. */
-export type ItemOptions = { extra?: string; reviewed?: boolean; adjustment?: string; regenerate?: boolean };
+export type ItemOptions = { extra?: string; adjustment?: string; regenerate?: boolean };
 export type NewItem = { jobId: number; extra: string };
 type SignalRow = StoredItem & { title: string; company_name: string; run_status: ItemSignals["runStatus"]; run_phase: ItemSignals["runPhase"]; run_error: string | null; recovery_json: string | null; run_application_id: number | null; running_events: string | null; submission_status: string | null; preparation_run_id: string | null; approved_at: string | null; document_id: string | null };
 
@@ -108,7 +108,7 @@ function itemView(row: SignalRow): PreparationBatchItem {
   return {
     id: row.id, batchId: row.batch_id, position: row.position, jobId: row.job_id, company: row.company_name, title: row.title,
     applicationId: row.application_id, runId: row.run_id, phase: row.phase, status: row.status, attempts: row.attempts, holdsPortal: !!row.holds_portal,
-    reviewRequired: row.status !== "cancelled" && needsReview(signals(row)), retryable: RETRYABLE.includes(row.status),
+    retryable: RETRYABLE.includes(row.status),
     extra: itemOptions(row).extra ?? "", error: row.error, updatedAt: row.updated_at,
     adjustment: itemOptions(row).adjustment ?? null,
     result: reviewResult(row, { submitted: row.submission_status === "submitted", filled: signals(row).filled, prepared: !!row.document_id, adjustmentRequested: !!itemOptions(row).regenerate }),

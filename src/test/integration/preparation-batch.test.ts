@@ -244,10 +244,9 @@ test("a fill interrupted with an unknown outcome is never repeated without revie
   queue.resume({ batchId: batch.id });
   queue.pump();
   expect(service.isBusy).toBe(false);
-  expect(itemsOf(batch.id).map(item => [item.phase, item.status, item.holdsPortal, item.reviewRequired])).toEqual([["filling", "interrupted", true, true], ["waiting_for_fill", "pending", false, false]]);
-  expect(() => queue.retry({ batchId: batch.id })).toThrow("Review it in the browser");
+  expect(itemsOf(batch.id).map(item => [item.phase, item.status, item.holdsPortal])).toEqual([["filling", "interrupted", true], ["waiting_for_fill", "pending", false]]);
   delete modes[`portal-filler:${a}`];
-  queue.retry({ batchId: batch.id, itemId: itemsOf(batch.id)[0]!.id, reviewed: true });
+  queue.retry({ batchId: batch.id, itemId: itemsOf(batch.id)[0]!.id });
   await until(() => states(batch.id)[0], state => state === "in_review/waiting_for_user");
   expect(calls.filter(call => call.startsWith("portal-filler"))).toEqual([`portal-filler:${a}`, `portal-filler:${a}`]);
   expect(states(batch.id)[1]).toBe("waiting_for_fill/pending");

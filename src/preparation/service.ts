@@ -242,8 +242,6 @@ export class PreparationService {
     if (job.archived_at) throw new PreparationError("Restore this job before filling its portal.", 409);
     const pdf = run.artifacts.find(item => item.kind === "tailored");
     if (!pdf || !run.application_id || !["completed", "waiting_for_sign_in", "failed", "cancelled", "interrupted"].includes(run.status)) throw new PreparationError("Generate a validated PDF before filling the application.");
-    // Never repeat a portal action whose outcome is unknown without the candidate's review.
-    if (run.recovery.reviewRequired && input.reviewed !== true) throw new PreparationError("The previous portal fill stopped without a result, so the portal may hold a partial fill. Review it in the browser, then confirm before filling again.", 409);
     const agent = fillAgent(run, input);
     const d = db();
     const application = journeyRecord(d, run.application_id);

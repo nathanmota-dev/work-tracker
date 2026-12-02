@@ -182,7 +182,7 @@ beforeEach(() => {
     report: null,
     events: [],
     artifacts: [{ ...pdf, id: "tailored", kind: "tailored" }],
-    recovery: { checkpoints: ["compiled"], retryFrom: null, reviewRequired: false, summary: null },
+    recovery: { checkpoints: ["compiled"], retryFrom: null, summary: null },
     created_at: "now",
     updated_at: "now",
   };
@@ -703,8 +703,8 @@ test("closing during execution aborts work and unsubscribes", async () => {
   expect(unsubscribe).toHaveBeenCalled();
 });
 
-const stopped = (status: PreparationRun["status"], phase: PreparationRun["phase"], retryFrom: PreparationRun["recovery"]["retryFrom"], reviewRequired = false) => {
-  Object.assign(run, { status, phase, artifacts: retryFrom === "filling" ? run.artifacts : [pdf], recovery: { checkpoints: [], retryFrom, reviewRequired, summary: "stopped" } });
+const stopped = (status: PreparationRun["status"], phase: PreparationRun["phase"], retryFrom: PreparationRun["recovery"]["retryFrom"]) => {
+  Object.assign(run, { status, phase, artifacts: retryFrom === "filling" ? run.artifacts : [pdf], recovery: { checkpoints: [], retryFrom, summary: "stopped" } });
   vi.mocked(runManifest).mockReturnValue({ manifestPath: "/artifacts/r/manifest.json", reportPath: "/artifacts/r/report.md", coverPath: "/artifacts/r/cover.md", project: "/artifacts/r/project", baseProject: "/artifacts/r/base-project", mainFile: "resume.tex", engine: "pdflatex", selectionPath: "/artifacts/r/selection.json" });
   vi.mocked(fs.readdirSync).mockReturnValue([]);
   vi.mocked(fs.cpSync).mockReturnValue(undefined);
@@ -774,13 +774,10 @@ test("retrying before sources were saved prepares them again in the same run", a
   expect(addCheckpoint).toHaveBeenCalledWith("r", "sources");
   expect(run.status).toBe("completed");
 });
-test("a fill stopped without a result is repeated only after review, with the same resume and application", async () => {
-  stopped("interrupted", "filling", "filling", true);
-  expect(() => service.retry({ runId: "r" })).toThrow("Review it in the browser");
-  expect(() => service.fill({ runId: "r", reviewed: "yes" })).toThrow("partial fill");
-  expect(transition).not.toHaveBeenCalled();
+test("a fill stopped without a result is repeated with the same resume and application", async () => {
+  stopped("interrupted", "filling", "filling");
   journey.fill_status = "failed";
-  service.retry({ runId: "r", reviewed: true });
+  service.retry({ runId: "r" });
   await settle();
   expect(acp.run).toHaveBeenCalledWith("agent", "portal-filler", expect.anything(), "model");
   expect(compileLatex).not.toHaveBeenCalled();
@@ -838,7 +835,7 @@ test("a batch generates and restarts from its recorded sources instead of the cu
   await settle();
   expect(snapshotSources).not.toHaveBeenCalled();
   expect(addArtifact).toHaveBeenCalledWith(null, "base", "/compiled.pdf", expect.anything(), "batch-version");
-  Object.assign(run, { status: "failed", phase: "preparing", recovery: { checkpoints: [], retryFrom: "preparing", reviewRequired: false, summary: "Failed." } });
+  Object.assign(run, { status: "failed", phase: "preparing", recovery: { checkpoints: [], retryFrom: "preparing", summary: "Failed." } });
   service.retry({ runId: "r" }, recorded);
   await settle();
   expect(snapshotSources).not.toHaveBeenCalled();
@@ -886,10 +883,10 @@ test("a saved resume is filled by the selected agent, and a failed fill retries 
   await settle();
   expect(acp.run).toHaveBeenLastCalledWith("agent", "portal-filler", expect.anything(), "fast");
   expect(updateRun).toHaveBeenCalledWith("r", { options_json: JSON.stringify({ fillProvider: "agent", fillModel: "fast" }) });
-  stopped("failed", "filling", "filling", true);
+  stopped("failed", "filling", "filling");
   vi.mocked(runOptions).mockReturnValue({ fillProvider: "agent", fillModel: "fast" });
   acp.run.mockResolvedValue({ status: "completed" });
-  service.retry({ runId: "r", reviewed: true });
+  service.retry({ runId: "r" });
   await settle();
   expect(acp.run).toHaveBeenLastCalledWith("agent", "portal-filler", expect.anything(), "fast");
   expect(run.status).toBe("completed");

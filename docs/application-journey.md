@@ -92,7 +92,7 @@ o app.
 Cada execução do Apply (`application_runs`) grava em `recovery_json` os
 checkpoints validados (`sources`, `tailored`, `compiled`, `filled`; ver
 [recovery.ts](../src/preparation/recovery.ts)). `runRecord` expõe o campo
-derivado `recovery` (`checkpoints`, `retryFrom`, `reviewRequired`, `summary`),
+derivado `recovery` (`checkpoints`, `retryFrom`, `summary`),
 que o desktop lê também após reiniciar ou reconectar.
 
 - `POST /api/application-preparation/retry` continua a **mesma execução e a
@@ -109,9 +109,9 @@ que o desktop lê também após reiniciar ou reconectar.
 - O preenchimento é a única ação externa. Enquanto o agente pode agir no portal,
   a execução fica marcada; se ela parar sem resultado, o app verifica o
   `fill-result.json`: um resultado válido salvo antes do fechamento conclui o
-  preenchimento sem repeti-lo; sem resultado, `reviewRequired` exige que o
-  candidato revise o portal e confirme (`reviewed: true`) antes de preencher de
-  novo. Login pendente informado pelo agente não exige revisão.
+  preenchimento sem repeti-lo; sem resultado, o resumo avisa que o portal pode
+  ter um preenchimento parcial, e Fill again preenche de novo com o mesmo
+  currículo, sem pedir confirmação.
 
 ## Nova candidatura e republicação
 

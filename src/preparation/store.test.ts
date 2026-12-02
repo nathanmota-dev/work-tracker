@@ -41,7 +41,7 @@ test("decodes runs and manifests without exposing internal JSON fields", () => {
     id: "r",
     events: [{ type: "log" }],
     artifacts: [expect.objectContaining({ warnings: ["warning"] })],
-    recovery: { checkpoints: ["sources"], retryFrom: null, reviewRequired: false, summary: null },
+    recovery: { checkpoints: ["sources"], retryFrom: null, summary: null },
   });
   expect(runManifest("r")).toEqual({ project: "p" });
   d.statement.get.mockReturnValue({ options_json: '{"extra":"context"}' });

@@ -60,8 +60,3 @@ export function deriveItem(item: ItemState, signals: ItemSignals): ItemState & {
   const holdsPortal = next.phase === "in_review" || (next.phase === "filling" && (ACTIVE.includes(next.status) || signals.portalStarted));
   return { ...next, holdsPortal };
 }
-
-/** The last fill stopped while the agent could act on the portal. */
-export function needsReview(signals: Pick<ItemSignals, "runStatus" | "runPhase" | "portalStarted">): boolean {
-  return !!signals.runStatus && !["running", "completed"].includes(signals.runStatus) && signals.runPhase === "filling" && signals.portalStarted;
-}

@@ -160,7 +160,7 @@ test("approval binds the portal receipt to the exact PDF and freezes submitted i
   expect(database.db().query("SELECT * FROM application_documents WHERE application_id = ?").get(run.application_id)).toEqual(priorUsage);
   expect(() => service.submitted({ runId: run.id })).toThrow("Fill the portal");
   mode = "success";
-  await complete(service.fill({ runId: run.id, reviewed: true }).id);
+  await complete(service.fill({ runId: run.id }).id);
   await writeProfile(home, { summary: "Changed base project with React and Node.js." });
   service.description({ jobId, description: "Changed job description" });
   expect(readFileSync(pdf.path)).toEqual(bytes);
@@ -174,7 +174,7 @@ test("approval binds the portal receipt to the exact PDF and freezes submitted i
   expect(service.details({ jobId }).documents!.find(v => v.id === next.id)).toMatchObject({ approvedAt: expect.any(String), usedAt: expect.any(String) });
   expect(readFileSync(pdf.path)).toEqual(bytes);
   // Return to the approved version; the final scenario confirms this exact usage.
-  await complete(service.fill({ runId: run.id, reviewed: true }).id);
+  await complete(service.fill({ runId: run.id }).id);
   await writeProfile(home);
 }, 60000);
 test("a failed version write rolls back registration and preserves the previous application", async () => {

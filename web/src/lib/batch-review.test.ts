@@ -1,7 +1,7 @@
 import { expect, it } from "vitest"
 import { batchReviewHref, nextReviewAction, unfinished } from "./batch-review"
 import type { PreparationBatchItem } from "./preparation"
-const item = (fields: Partial<PreparationBatchItem> = {}) => ({ id: "item", batchId: "batch", position: 1, jobId: 7, applicationId: null, runId: null, phase: "queued", status: "pending", result: "pending", adjustment: null, retryable: false, reviewRequired: false, ...fields }) as PreparationBatchItem
+const item = (fields: Partial<PreparationBatchItem> = {}) => ({ id: "item", batchId: "batch", position: 1, jobId: 7, applicationId: null, runId: null, phase: "queued", status: "pending", result: "pending", adjustment: null, retryable: false, ...fields }) as PreparationBatchItem
 it("creates stable links and carries the PDF and activity display choices between batch items", () => {
   window.location.hash = "/apply?jobId=99&pdfTab=tailored&workspaceTab=report&batchId=old&itemId=old"
   const url = new URLSearchParams(batchReviewHref("batch", item({ applicationId: 8, runId: "run" }), true).split("?")[1])
@@ -18,7 +18,6 @@ it("gives a concrete next action for stopped, pending and completed work", () =>
   expect(nextReviewAction(item({ status: "completed" }))).toContain("Submission confirmed")
   expect(nextReviewAction(item({ status: "waiting_for_decision" }))).toContain("permission")
   expect(nextReviewAction(item({ status: "waiting_for_sign_in" }))).toContain("signing in")
-  expect(nextReviewAction(item({ retryable: true, reviewRequired: true }))).toContain("Review the portal")
   expect(nextReviewAction(item({ retryable: true }))).toContain("Correct the error")
   expect(nextReviewAction(item({ phase: "ready_for_review" }))).toContain("Review the PDF")
   expect(nextReviewAction(item({ phase: "waiting_for_fill" }))).toContain("queued for filling")

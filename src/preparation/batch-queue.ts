@@ -16,7 +16,6 @@ import type { PreparationBatch, PreparationQueueState, ResumeSourcesConfig } fro
 
 export type QueueService = Pick<PreparationService, "generate" | "retry" | "fill" | "cancel" | "isBusy">;
 const ACTIVE = ["running", "waiting_for_decision", "waiting_for_sign_in"];
-export const REVIEW_MESSAGE = "The last portal fill stopped without a result, so the portal may hold a partial fill. Review it in the browser, then confirm before filling again.";
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error)).slice(-24000);
 
 const batchRoot = (id: string) => join(paths.artifacts, "batches", id);
@@ -147,24 +146,19 @@ export class PreparationQueue {
     for (const item of targets) if (item.run_id && ACTIVE.includes(item.status)) await this.service.cancel(item.run_id).catch(() => {});
     return this.updated(batch.id);
   }
-  /** Retry failed items from their checkpoints; a fill with an unknown outcome needs the candidate's review. */
+  /** Retry failed items from their checkpoints. */
   retry(input: Record<string, unknown>): PreparationBatch {
     const d = db();
     this.sync(d);
     const batch = this.open(d, input.batchId);
-    const reviewed = !!input.itemId && input.reviewed === true;
     const targets = input.itemId ? [itemRow(d, batch.id, input.itemId)] : batchItems(d, batch.id).filter(item => RETRYABLE.includes(item.status));
-    const views = new Map(queueState(d, false, batch.id).batches[0]!.items.map(item => [item.id, item]));
-    let retried = 0;
     d.transaction(() => {
       for (const item of targets) {
         if (!RETRYABLE.includes(item.status)) throw new PreparationError("Only failed, interrupted or sign-in items can be retried.", 409);
-        if (views.get(item.id)!.reviewRequired && !reviewed) continue;
-        setItem(d, item.id, { status: "pending", error: null, options_json: JSON.stringify({ ...itemOptions(item), reviewed: reviewed || undefined }) });
-        retried++;
+        setItem(d, item.id, { status: "pending", error: null });
       }
     })();
-    if (!retried) throw new PreparationError(targets.length ? REVIEW_MESSAGE : "No failed items to retry.", 409);
+    if (!targets.length) throw new PreparationError("No failed items to retry.", 409);
     return this.updated(batch.id);
   }
   close(): void {
@@ -196,8 +190,8 @@ export class PreparationQueue {
       const run = !item.run_id || options.regenerate
         ? this.service.generate({ jobId: item.job_id, ...(options.regenerate ? { applicationId: item.application_id } : {}), provider: item.provider, model: item.model ?? undefined, extra: [options.extra || item.batch_extra, options.adjustment ? `Requested adjustment:\n${options.adjustment}` : ""].filter(Boolean).join("\n\n") }, batchSources(item))
         : item.phase === "waiting_for_fill" ? this.service.fill({ runId: item.run_id })
-          : this.service.retry({ runId: item.run_id, reviewed: options.reviewed === true }, runRecord(item.run_id).recovery.retryFrom === "preparing" ? batchSources(item) : undefined);
-      setItem(d, item.id, { run_id: run.id, attempts: item.attempts + 1, error: null, options_json: JSON.stringify({ ...options, reviewed: undefined, regenerate: undefined }) });
+          : this.service.retry({ runId: item.run_id }, runRecord(item.run_id).recovery.retryFrom === "preparing" ? batchSources(item) : undefined);
+      setItem(d, item.id, { run_id: run.id, attempts: item.attempts + 1, error: null, options_json: JSON.stringify({ ...options, regenerate: undefined }) });
       this.sync(d);
       return true;
     } catch (error) {

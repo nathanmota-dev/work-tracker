@@ -21,7 +21,7 @@ test.each([
   expect(parseRecovery(json)).toEqual(expected);
 });
 test("running and completed runs have nothing to retry but expose their checkpoints", () => {
-  expect(deriveRecovery(run("running", "tailoring", [base]), { checkpoints: ["tailored"] })).toEqual({ checkpoints: ["sources", "tailored"], retryFrom: null, reviewRequired: false, summary: null });
+  expect(deriveRecovery(run("running", "tailoring", [base]), { checkpoints: ["tailored"] })).toEqual({ checkpoints: ["sources", "tailored"], retryFrom: null, summary: null });
   expect(deriveRecovery(run("completed", "review", [base, tailored]), {}).retryFrom).toBeNull();
 });
 test.each([
@@ -35,17 +35,17 @@ test.each([
   ["failed", "filling", [], {}, null, null],
 ] as const)("a %s run stopped in %s retries from the phase it needs", (status, phase, artifacts, stored, retryFrom, summary) => {
   const recovery = deriveRecovery(run(status, phase, [...artifacts]), stored as StoredRecovery);
-  expect(recovery).toMatchObject({ retryFrom, summary, reviewRequired: false });
+  expect(recovery).toMatchObject({ retryFrom, summary });
 });
 test("an unknown stored phase still yields a safe retry and summary", () => {
   expect(deriveRecovery(run("interrupted", "unknown" as PreparationRun["phase"]), {})).toMatchObject({ retryFrom: "preparing", summary: "The app closed during this execution. Retrying starts this execution again." });
 });
-test("a portal fill that stopped without a result requires review instead of an automatic retry", () => {
+test("a portal fill that stopped without a result warns about a partial fill", () => {
   const recovery = deriveRecovery(run("interrupted", "filling", [base, tailored]), { portal: "started" });
-  expect(recovery).toMatchObject({ retryFrom: "filling", reviewRequired: true, checkpoints: ["sources", "compiled"] });
+  expect(recovery).toMatchObject({ retryFrom: "filling", checkpoints: ["sources", "compiled"] });
   expect(recovery.summary).toContain("The app closed during portal filling.");
-  expect(recovery.summary).toContain("Review it in the browser");
-  expect(deriveRecovery(run("waiting_for_sign_in", "filling", [tailored]), {}).reviewRequired).toBe(false);
+  expect(recovery.summary).toContain("portal may hold a partial fill. Filling again reuses the same resume.");
+  expect(deriveRecovery(run("waiting_for_sign_in", "filling", [tailored]), {}).summary).not.toContain("partial fill");
 });
 test("checkpoint and portal changes rewrite the persisted state and skip missing runs", () => {
   d.statement.get.mockReturnValue({ recovery_json: '{"checkpoints":["sources"],"portal":"started"}' });

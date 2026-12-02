@@ -56,9 +56,8 @@ item.
 Ao reiniciar, execuções em andamento ficam `interrupted` e os lotes ativos ficam
 pausados (`pause_reason = restart`); resultados concluídos são mantidos. Retomar
 continua os itens pendentes. Repetir um item continua do checkpoint da sua
-execução, sem recriar documentos nem candidaturas. Um preenchimento interrompido
-sem resultado exige confirmar a revisão do portal antes de preencher de novo;
-"Retry failed" do lote nunca o inclui. Não há reordenação: cancele e adicione a
+execução, sem recriar documentos nem candidaturas, inclusive um preenchimento
+interrompido sem resultado, que é feito de novo sem pedir confirmação. Não há reordenação: cancele e adicione a
 vaga de novo (ela entra no fim).
 
 ## API
@@ -79,8 +78,7 @@ Todas as rotas exigem o token da API.
 - `POST /api/preparation-batches/add`: `{ batchId, items }` acrescenta ao fim.
 - `POST /api/preparation-batches/pause` e `/resume`: `{ batchId }`.
 - `POST /api/preparation-batches/cancel`: `{ batchId, itemId? }`.
-- `POST /api/preparation-batches/retry`: `{ batchId, itemId?, reviewed? }`;
-  `reviewed` só vale para um item.
+- `POST /api/preparation-batches/retry`: `{ batchId, itemId? }`.
 - Eventos: `changed` com `table: "preparation_batches"`.
 
 A tela Applications mostra a fila (Preparation queue) com o progresso por item e

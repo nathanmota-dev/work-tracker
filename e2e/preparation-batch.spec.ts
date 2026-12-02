@@ -71,15 +71,10 @@ test('Batch: a form in review, a pending sign-in and restarts keep the queue; an
   await expect(workspace.page.getByRole('status').filter({ hasText: `The browser portal is reserved for ${name('Beta')}` })).toBeVisible()
   workspace.setScenario({})
   await workspace.page.getByRole('button', { name: 'Resume', exact: true }).click()
+  // Retrying fills the interrupted portal again without asking for a review first.
   await workspace.page.getByRole('button', { name: 'Retry failed', exact: true }).click()
-  await expect(item(3, 'Gamma')).toContainText('Resume ready for review · needs you', { timeout: 90_000 })
-  await expect(item(2, 'Beta')).toContainText('Filling the portal · interrupted')
-  expect(prompts(workspace)).toBe(filled + 1)
-  const retry = workspace.page.getByRole('button', { name: `Retry ${name('Beta')}` })
-  await expect(retry).toBeDisabled()
-  await item(2, 'Beta').getByRole('checkbox', { name: /I reviewed this portal/ }).check()
-  await retry.click()
   await expect(item(2, 'Beta')).toContainText('Form in review · needs you', { timeout: 60_000 })
+  await expect(item(3, 'Gamma')).toContainText('Resume ready for review · needs you', { timeout: 90_000 })
   expect(prompts(workspace)).toBe(filled + 2)
   expect(workspace.query('SELECT j.company_name, a.submission_status FROM applications a JOIN jobs j ON j.id = a.job_id ORDER BY j.id')).toEqual([
     { company_name: 'Alpha Company', submission_status: 'submitted' },

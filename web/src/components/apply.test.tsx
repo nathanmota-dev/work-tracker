@@ -179,16 +179,15 @@ it("updates Apply after a diagnostic retry in Agent setup and links the matching
   await waitFor(() => expect(screen.getByRole("button", { name: "Regenerate" })).toBeEnabled())
   expect(screen.getByRole("region", { name: "Tailored resume PDF" })).toHaveTextContent("pdf-1")
 })
-it("continues an interrupted fill in the same run only after the portal was reviewed", async () => {
+it("continues an interrupted fill in the same run", async () => {
   details.runs[0].status = "interrupted"
   details.runs[0].phase = "filling"
-  details.runs[0].recovery = { checkpoints: ["sources", "compiled"], retryFrom: "filling", reviewRequired: true, summary: "The app closed during portal filling." }
+  details.runs[0].recovery = { checkpoints: ["sources", "compiled"], retryFrom: "filling", summary: "The app closed during portal filling." }
   render(<ApplyPage />)
   expect(await screen.findByText("The app closed during portal filling.")).toBeInTheDocument()
-  fireEvent.click(screen.getByRole("checkbox", { name: "I reviewed the portal in the browser" }))
   await waitFor(() => expect(screen.getByRole("button", { name: "Fill again" })).toBeEnabled())
   fireEvent.click(screen.getByRole("button", { name: "Fill again" }))
-  await waitFor(() => expect(request).toHaveBeenCalledWith("application-preparation/retry", { runId: "run-1", extra: "", reviewed: true, provider: "opencode" }))
+  await waitFor(() => expect(request).toHaveBeenCalledWith("application-preparation/retry", { runId: "run-1", extra: "", provider: "opencode" }))
   expect(window.location.hash).toContain("runId=run-1")
 })
 
@@ -357,7 +356,7 @@ it("offers a saved resume next to generation and fills it with the selected agen
   await waitFor(() => expect(request).toHaveBeenCalledWith("application-preparation/fill", { runId: "run-1", extra: "", versionId: "pdf-1", provider: "opencode" }))
 })
 it("shows a failed fill's error and recovery inside the Fill portal step", async () => {
-  details.runs[0] = { ...details.runs[0], status: "failed", phase: "filling", error: "Unknown ACP provider", recovery: { checkpoints: ["compiled"], retryFrom: "filling", reviewRequired: true, summary: "Portal filling failed." } }
+  details.runs[0] = { ...details.runs[0], status: "failed", phase: "filling", error: "Unknown ACP provider", recovery: { checkpoints: ["compiled"], retryFrom: "filling", summary: "Portal filling failed." } }
   render(<ApplyPage />)
   await openStep("Fill portal")
   expect(await screen.findByText("Unknown ACP provider")).toBeInTheDocument()
