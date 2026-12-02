@@ -89,7 +89,7 @@ test('Search: people/company filters, empty results, errors and retry', async ({
 
 // Finding jobs, assessing a role and reviewing follow-ups run in place; their own tests cover them.
 const skills = [
-  ['profile-optimizer', 'LinkedIn username', 'synthetic-candidate', 'Profile', '88 / 100'],
+  ['profile-optimizer', 'LinkedIn username', 'synthetic-candidate', 'LinkedIn', '88 / 100'],
   ['recruiter-outreach', 'Target company', 'Example Company', 'Recruiters', 'Alex Recruiter'],
   ['experience-bank', '', '', 'Activity', 'Synthetic workflow completed'],
 ] as const
@@ -97,7 +97,7 @@ const skills = [
 /** Opens a skill's agent panel from the screen the skill belongs to. */
 async function openSkill(workspace: Workspace, page: Page, skill: (typeof skills)[number][0]) {
   const [hash, title, button] = {
-    'profile-optimizer': ['/profile?tab=linkedin', 'Profile', 'Audit profile'],
+    'profile-optimizer': ['/linkedin', 'LinkedIn', 'Audit profile'],
     'recruiter-outreach': ['/contacts?tab=people', 'Contacts', 'Find recruiters'],
     'experience-bank': ['/profile', 'Profile', 'Update experiences'],
   }[skill]
@@ -131,8 +131,6 @@ for (const [skill, field, input, destination, result] of skills) {
     await agent.getByRole('button', { name: 'Close', exact: true }).click()
     if (destination === "Recruiters") await workspace.visit("/contacts", "Contacts")
     else if (destination === "Activity") await workspace.visit("/launch?tab=history", "Agent")
-    // The profile audit lands on the Profile's LinkedIn tab.
-    else if (destination === "Profile") await workspace.visit("/profile?tab=linkedin", "Profile")
     else await workspace.go(destination)
     if (destination === 'Recruiters') await expect(page.getByRole('article', { name: 'Alex Recruiter' })).toBeVisible()
     else await expect(page.getByText(result, { exact: true }).first()).toBeVisible()
