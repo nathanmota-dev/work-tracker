@@ -1,5 +1,5 @@
 import { Sparkles } from "lucide-react"
-import { DashboardOverview } from "@/components/dashboard-overview"
+import { DashboardToday } from "@/components/dashboard-today"
 import { GetStarted } from "@/components/get-started"
 import { Page } from "@/components/workspace-ui"
 import { Button } from "@/components/ui/button"
@@ -10,7 +10,7 @@ export function Dashboard() {
   return (
     <Page
       title="Dashboard"
-      description="A little clarity for your next career move."
+      description="What needs you today, and whether your search is working."
       actions={
         <Button size="sm" asChild><Link to="/jobs" search={{ focus: true }}>
           <Sparkles />
@@ -19,7 +19,7 @@ export function Dashboard() {
       }
     >
       <GetStarted focus={search.step} />
-      <DashboardOverview />
+      <DashboardToday />
     </Page>
   )
 }

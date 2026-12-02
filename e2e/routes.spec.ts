@@ -2,7 +2,7 @@ import { test, expect } from './fixtures'
 
 // Explicit inventory: a new sidebar link must gain coverage, not be silently skipped.
 export const routes = [
-  ['Dashboard', 'dashboard', 'Saved opportunities'],
+  ['Dashboard', 'dashboard', 'Are applications turning into interviews?'],
   ['Jobs', 'jobs', 'Discover opportunities'],
   ['Applications', 'applications', 'New application'],
   ['Interviews', 'interviews', 'Make space for the conversations that move you forward.'],
@@ -83,7 +83,7 @@ test('shell: redirect, sidebar, command palette, history and narrow window', asy
 })
 
 const readEndpoints = [
-  ['Dashboard', 'overview'], ['Profile', 'answers/variants'], ['LinkedIn', 'profile'], ['Agent', 'acp/providers'],
+  ['Dashboard', 'dashboard'], ['Profile', 'answers/variants'], ['LinkedIn', 'profile'], ['Agent', 'acp/providers'],
   ['Recruiters', 'recruiters'], ['Outreach', 'outreach'],
   ['Jobs', 'jobs'], ['Applications', 'applications'],
   ['Answers', 'answers/variants'],

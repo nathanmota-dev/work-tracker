@@ -28,8 +28,9 @@ test('Jobs: finding jobs runs the agent in place, beside its criteria', async ({
   await expect(page.getByRole('tab', { name: 'New (1)' })).toHaveAttribute('data-state', 'active')
   await expect(page.getByText('1 saved · 0 already saved · 0 failed')).toBeVisible()
   expect(workspace.query('SELECT shortlisted_at FROM jobs')).toEqual([{ shortlisted_at: null }])
-  await workspace.go('Dashboard')
-  await expect(panel(page, 'Latest activity')).toContainText('Synthetic workflow completed')
+  // The agent's history keeps the run; the dashboard no longer repeats it.
+  await workspace.visit('/launch?tab=history', 'Agent')
+  await expect(page.getByRole('cell', { name: /Synthetic workflow completed/ }).first()).toBeVisible()
   // The criteria survive a restart, so the next search starts from them.
   await workspace.restart()
   await workspace.visit('/jobs?discover=true', 'Discover opportunities')

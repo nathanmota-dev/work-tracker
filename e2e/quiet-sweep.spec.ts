@@ -27,7 +27,7 @@ test('Quiet sweep: banner, threshold, confirmation and closing as No response', 
   ])
   await workspace.go('Applications')
   await workspace.go('Dashboard')
-  await page.getByRole('link', { name: '2 applications quiet for 60+ days' }).click()
+  await page.getByRole('link', { name: 'Review: 2 applications quiet for 60+ days' }).click()
   await workspace.ready('Applications')
   const banner = page.getByText('2 applications quiet for 60+ days')
   await expect(banner).toBeVisible()

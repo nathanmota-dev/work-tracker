@@ -79,16 +79,5 @@ export function countRows(rows: Row[]) {
   return { phases, views }
 }
 
-/** The most useful next step across all applications, for the dashboard. */
-export function summaryStep(summary: ApplicationSummary) {
-  if (summary.phases.filled)
-    return { label: "Submit filled applications", href: "#/applications" }
-  if (summary.phases.draft || summary.phases.prepared)
-    return { label: "Continue preparing", href: "#/applications" }
-  if (summary.views.tracking)
-    return { label: "Open board", href: "#/applications?view=board" }
-  return { label: "Apply from your shortlist", href: "#/jobs?view=shortlist" }
-}
-
 /** Only a prepared or filled application can already have been submitted in the portal. */
 export const canAdvance = (row: Row) => ["prepared", "filled"].includes(String(row.phase))
