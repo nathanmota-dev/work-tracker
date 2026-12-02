@@ -10,6 +10,7 @@ export const routes = [
   ['Contacts', 'contacts', 'Preview connection sync'],
   ['Profile', 'profile', 'Personal details'],
   ['Resumes', 'resumes', 'Your base resume and the resumes tailored from it for a role and stack, reused for every job that matches. Approving a tailored resume in Apply saves it here too.'],
+  ['LinkedIn', 'linkedin', 'How you show up on LinkedIn, and where to grow.'],
   ['Agent', 'launch', 'Agent preferences'],
   ['Settings', 'settings', 'Appearance'],
 ] as const
@@ -27,7 +28,7 @@ for (const populated of [false, true]) {
           groups.map(group => [group.getAttribute('aria-label'), Array.from(group.querySelectorAll('a')).map(link => link.getAttribute('aria-label'))])
         )).toEqual([
           ['Overview', ['Dashboard']], ['Journey', ['Jobs', 'Applications', 'Interviews', 'Interview prep', 'Contacts']],
-          ['You', ['Profile', 'Resumes']],
+          ['You', ['Profile', 'Resumes', 'LinkedIn']],
           ['Tools', ['Agent', 'Settings']],
         ])
         await workspace.go(title)
@@ -98,7 +99,7 @@ for (const [title, endpoint] of readEndpoints) {
     await workspace.go(title === 'Jobs' ? 'Settings' : 'Jobs')
     await workspace.fault(endpoint)
     // A failed request deliberately keeps its loader/error visible.
-    const destinations: Record<string, [string, string]> = { Recruiters: ["/contacts?tab=people", "Contacts"], Outreach: ["/contacts?tab=follow-ups", "Contacts"], Answers: ["/profile?tab=answers", "Profile"], LinkedIn: ["/profile?tab=linkedin", "Profile"], Activity: ["/launch?tab=history", "Agent"], Settings: ["/settings?section=integrations", "Settings"] }
+    const destinations: Record<string, [string, string]> = { Recruiters: ["/contacts?tab=people", "Contacts"], Outreach: ["/contacts?tab=follow-ups", "Contacts"], Answers: ["/profile?tab=answers", "Profile"], Activity: ["/launch?tab=history", "Agent"], Settings: ["/settings?section=integrations", "Settings"] }
     if (destinations[title]) await page.evaluate(hash => { location.hash = hash }, destinations[title][0])
     else await page.locator('[data-sidebar="sidebar"]').getByRole('link', { name: title, exact: true }).click()
     await expect(page.getByRole('alert').filter({ hasText: 'Synthetic transport failure' })).toBeVisible()
@@ -120,4 +121,10 @@ test('legacy links: the board redirects to Applications and the detail stays rea
   await page.getByRole('link', { name: 'Open the Jobs shortlist' }).click()
   await workspace.ready('Jobs')
   await expect(page.getByRole('tab', { name: /^Shortlist/ })).toHaveAttribute('aria-selected', 'true')
+})
+
+test('legacy links: the LinkedIn tab of Profile opens the LinkedIn page', async ({ workspace, page }) => {
+  await workspace.visit('/profile?tab=linkedin', 'LinkedIn')
+  await expect(page).toHaveURL(/#\/linkedin\/?$/)
+  await expect(page.locator('[data-sidebar="sidebar"] a[aria-current="page"]')).toHaveAccessibleName('LinkedIn')
 })

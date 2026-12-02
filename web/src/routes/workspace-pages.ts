@@ -2,6 +2,7 @@ import { ContactsHub, ProfileHub, AgentHub } from "./hubs"
 import {
   Activity,
   BriefcaseBusiness,
+  ChartLine,
   CalendarClock,
   ClipboardCheck,
   ClipboardList,
@@ -26,11 +27,13 @@ import { RecruitersPage } from "@/routes/recruiters"
 import { SearchPage } from "@/routes/search"
 import { ResumesPage } from "@/routes/resumes"
 import { ResumeDetailPage } from "@/routes/resume-detail"
+import { ProfilePage } from "@/routes/profile"
 
 export const workspacePages = [
   { path: "contacts", title: "Contacts", icon: UsersRound, component: ContactsHub },
   { path: "profile", title: "Profile", icon: UserRound, component: ProfileHub },
   { path: "resumes", title: "Resumes", icon: Files, component: ResumesPage },
+  { path: "linkedin", title: "LinkedIn", icon: ChartLine, component: ProfilePage },
   // Saved resume detail, opened from Resumes; not a sidebar entry.
   { path: "resume", title: "Resume", icon: FileText, component: ResumeDetailPage },
   { path: "search", title: "Search", icon: Search, component: SearchPage },

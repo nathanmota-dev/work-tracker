@@ -8,7 +8,7 @@ import { resetSkillInputsCache } from "@/lib/skill-inputs"
 
 const navigate = vi.hoisted(() => vi.fn())
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate, Link: ({ to, search, children, ...props }: React.PropsWithChildren<{ to: string; search?: Record<string, string> }>) =>
-  <a href={search ? `${to}?${new URLSearchParams(search)}` : to} {...props}>{children}</a> }))
+  <a href={search && Object.keys(search).length ? `${to}?${new URLSearchParams(search)}` : to} {...props}>{children}</a> }))
 const request = vi.fn()
 beforeEach(() => {
   navigate.mockReset()
@@ -71,8 +71,8 @@ it("sends the saved effort when the selected agent supports it", async () => {
 it.each([
   ["recruiter-outreach", "View recruiters", "/contacts?tab=people"],
   ["outreach-tracker", "Review outreach", "/contacts?tab=follow-ups"],
-  ["profile-optimizer", "View profile", "/profile?tab=linkedin"],
-])("links a finished %s run straight to its hub tab", async (skill, label, href) => {
+  ["profile-optimizer", "View LinkedIn", "/linkedin"],
+])("links a finished %s run straight to its results screen", async (skill, label, href) => {
   render(<AgentCompletion />)
   await act(() => runAgent("opencode", skill, {}))
   act(() => publish({ type: "acp-status", status: "done" }))
@@ -81,7 +81,7 @@ it.each([
 
 it.each([
   ["recruiter-outreach", { to: "/contacts", search: { tab: "people" } }],
-  ["profile-optimizer", { to: "/profile", search: { tab: "linkedin" } }],
+  ["profile-optimizer", { to: "/linkedin", search: {} }],
 ])("closes the panel when a %s run it started finishes and opens its results, as Find jobs does", async (skill, destination) => {
   render(<><AgentPanel /><AgentCompletion /></>)
   act(() => prepareSkill(skill))

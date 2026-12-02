@@ -10,7 +10,6 @@ const { page } = vi.hoisted(() => ({
     return () => <Page title={title} description={`${title} description`}>{content}</Page>
   },
 }))
-vi.mock("./profile", async () => ({ ProfilePage: await page("LinkedIn profile", "LinkedIn content") }))
 vi.mock("./answers", async () => ({ AnswersPage: await page("Questions", "Questions content") }))
 vi.mock("./profile-overview", () => ({ ProfileOverview: () => <div>Profile overview</div> }))
 vi.mock("./recruiters", async () => ({
@@ -79,14 +78,12 @@ describe("hub layout", () => {
     expect(screen.getByText("History content")).toBeInTheDocument()
   })
 
-  it("opens on the profile and keeps questions, LinkedIn and deal-breakers as tabs", () => {
+  it("opens on the profile and keeps questions and deal-breakers as tabs", () => {
     render(<ProfileHub />)
     expect(screen.getByText("Profile overview")).toBeInTheDocument()
-    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Profile", "Questions", "LinkedIn", "Deal-breakers"])
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Profile", "Questions", "Deal-breakers"])
     fireEvent.mouseDown(screen.getByRole("tab", { name: "Questions" }))
     expect(screen.getByText("Questions content")).toBeInTheDocument()
-    fireEvent.mouseDown(screen.getByRole("tab", { name: "LinkedIn" }))
-    expect(screen.getByText("LinkedIn content")).toBeInTheDocument()
     fireEvent.mouseDown(screen.getByRole("tab", { name: "Deal-breakers" }))
     expect(screen.getByText("Deal-breakers configuration")).toBeInTheDocument()
   })

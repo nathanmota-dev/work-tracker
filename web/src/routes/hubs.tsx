@@ -4,7 +4,6 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Page, PageSection } from "@/components/workspace-ui"
 import { DealBreakers } from "@/components/deal-breakers"
 import { AgentIndicator } from "@/components/agent-indicator"
-import { ProfilePage } from "./profile"
 import { ProfileOverview } from "./profile-overview"
 import { AnswersPage } from "./answers"
 import { RecruiterActions, RecruitersPage, useRecruiterSync } from "./recruiters"
@@ -71,10 +70,9 @@ export function ProfileHub() {
     <Hub
       path="profile"
       title="Profile"
-      tabs={[["profile", "Profile"], ["answers", "Questions"], ["linkedin", "LinkedIn"], ["deal-breakers", "Deal-breakers"]]}
+      tabs={[["profile", "Profile"], ["answers", "Questions"], ["deal-breakers", "Deal-breakers"]]}
     >
       {(tab) => tab === "answers" ? <AnswersPage />
-        : tab === "linkedin" ? <ProfilePage />
         : tab === "deal-breakers" ? <DealBreakers />
         : <ProfileOverview />}
     </Hub>

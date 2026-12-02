@@ -94,7 +94,7 @@ const destinations = {
   "job-scout": { to: "/jobs", search: { view: "new" }, label: "View new jobs" },
   "recruiter-outreach": { to: "/contacts", search: { tab: "people" }, label: "View recruiters" },
   "outreach-tracker": { to: "/contacts", search: { tab: "follow-ups" }, label: "Review outreach" },
-  "profile-optimizer": { to: "/profile", search: { tab: "linkedin" }, label: "View profile" },
+  "profile-optimizer": { to: "/linkedin", search: {}, label: "View LinkedIn" },
 } as const
 
 /** Panel skills whose results a screen shows: a run started from the panel closes it and opens that screen, as Find jobs does. */
