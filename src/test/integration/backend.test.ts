@@ -121,6 +121,7 @@ test("HTTP and WebSocket require tokens; all query routes work without MCP execu
   });
   for (const route of [
     "overview",
+    "dashboard",
     "recruiters",
     "recruiters/due",
     "outreach",
