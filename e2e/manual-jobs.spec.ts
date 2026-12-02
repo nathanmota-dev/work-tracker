@@ -80,7 +80,7 @@ test('Jobs: a pasted description with a hidden instruction is saved without it a
   await expect(page.getByRole('dialog')).not.toContainText('description guard json')
 })
 
-test('Jobs: a role with a close deadline shows its urgency in Jobs and on the Dashboard', async ({ workspace, page }) => {
+test('Jobs: a role with a close deadline shows its urgency in Jobs and in the Dashboard actions', async ({ workspace, page }) => {
   // The app runs with TZ=UTC (fixtures.ts), so "today" is the UTC date, not the host's.
   const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10)
   await workspace.go('Jobs')
@@ -107,10 +107,13 @@ test('Jobs: a role with a close deadline shows its urgency in Jobs and on the Da
   await expect(page.getByText('Overdue', { exact: true })).toBeVisible()
   await filterJobs(page, 'Sort', 'Soonest deadline')
   await workspace.go('Dashboard')
-  const deadlines = panel(page, 'Deadlines')
-  await expect(deadlines.getByRole('link')).toHaveText(['Late Engineer', 'Closing Engineer'])
-  await expect(deadlines.getByText('Overdue', { exact: true })).toBeVisible()
-  await expect(deadlines.getByText('Due in 3 days', { exact: true })).toBeVisible()
-  await deadlines.getByRole('link', { name: 'Closing Engineer' }).click()
+  const today = panel(page, 'Today').getByRole('region', { name: 'Due today' })
+  await expect(today).toContainText('Apply to Late Engineer · Synthetic Corp')
+  await expect(today.getByText('The deadline passed 2 days ago.', { exact: true })).toBeVisible()
+  const week = panel(page, 'Today').getByRole('region', { name: 'This week' })
+  await expect(week).toContainText('Apply to Closing Engineer · Synthetic Corp')
+  await expect(week.getByText('The deadline is in 3 days.', { exact: true })).toBeVisible()
+  await expect(panel(page, 'Today')).not.toContainText('Open Engineer')
+  await week.getByRole('link', { name: 'Open job: Apply to Closing Engineer · Synthetic Corp' }).click()
   await workspace.ready('Jobs')
 })

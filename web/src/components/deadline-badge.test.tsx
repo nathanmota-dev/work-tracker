@@ -1,7 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 import { DeadlineBadge, DeadlineSort } from "@/components/deadline-badge"
-import { DeadlinePanel } from "@/components/deadline-panel"
 import { byDeadline, deadlineLabel } from "@/lib/deadline"
 
 vi.mock("@tanstack/react-router", () => ({
@@ -51,25 +50,5 @@ describe("DeadlineSort", () => {
     expect(onToggle).toHaveBeenCalledOnce()
     rerender(<DeadlineSort active onToggle={onToggle} />)
     expect(screen.getByRole("button", { name: "Sorted by deadline" })).toHaveAttribute("aria-pressed", "true")
-  })
-})
-
-describe("DeadlinePanel", () => {
-  it("links each item to its job or application", () => {
-    render(<DeadlinePanel items={[
-      { kind: "job", id: 1, title: "Late role", company: "Acme", deadline: "2026-11-20", level: "overdue", days_left: -3 },
-      { kind: "application", id: 2, title: "Draft role", company: "Beta", deadline: "2026-11-23", level: "soon", days_left: 0 },
-    ]} />)
-    expect(screen.getByRole("link", { name: "Late role" })).toHaveAttribute("href", "/jobs")
-    expect(screen.getByRole("link", { name: "Draft role" })).toHaveAttribute("href", "/applications")
-    expect(screen.getByText("Overdue")).toBeInTheDocument()
-    expect(screen.getByText("Due today")).toBeInTheDocument()
-    expect(screen.getByText("Acme · Job")).toBeInTheDocument()
-    expect(screen.getByText("Beta · Application")).toBeInTheDocument()
-  })
-  it("has a discreet empty state", () => {
-    render(<DeadlinePanel items={[]} />)
-    expect(screen.getByText("No deadlines in the next 7 days.")).toBeInTheDocument()
-    expect(screen.queryByRole("heading", { name: "Deadlines" })).not.toBeInTheDocument()
   })
 })

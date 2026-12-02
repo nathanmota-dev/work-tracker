@@ -1,16 +1,16 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { beforeEach, expect, it, vi } from "vitest"
 import type { ReactNode } from "react"
-import { DashboardOverview } from "@/components/dashboard-overview"
+import { DashboardToday } from "@/components/dashboard-today"
 import { ApplicationsPage } from "@/routes/applications"
 import { JobsPage } from "@/routes/jobs"
 import { publish } from "@/lib/api"
 import type { ApplicationSummary } from "@/lib/application-journey"
+import { dashboardData } from "@/test/dashboard"
 
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ to, children }: { to: string; children: ReactNode }) => <a href={to}>{children}</a>,
 }))
-vi.mock("@/components/metric-chart", () => ({ MetricChart: () => null }))
 vi.mock("@dnd-kit/react", () => ({
   DragDropProvider: ({ children }: { children: ReactNode }) => children,
   DragOverlay: () => null,
@@ -38,8 +38,11 @@ async function serve(path: string) {
       return [{ id: 3, job_id: 7, job_title: "Platform Engineer", company_name: "Acme", origin: "preparation", phase, view, applied_at: submitted ? at : null }]
     case "applications/summary":
       return summary()
-    case "overview":
-      return { jobs: 1, applications: 1, recruiters: 0, score: null, journey: summary() }
+    case "dashboard":
+      return dashboardData({
+        actions: submitted ? [] : [{ key: "submit", kind: "submit", urgency: "today", title: "1 application filled and waiting for you to submit", context: "", cta: "Review", href: "#/apply?applicationId=3" }],
+        outcomes: { ...dashboardData().outcomes, funnel: [{ key: "submitted", value: submitted ? 1 : 0 }, { key: "replied", value: 0 }, { key: "interview", value: 0 }, { key: "offer", value: 0 }] },
+      })
     case "application-board":
       return {
         stages: [{ id: 1, key: "applied", name: "Applied", category: "applied", position: 0, is_archived: false, created_at: at, updated_at: at }],
@@ -53,6 +56,8 @@ async function serve(path: string) {
       return []
   }
 }
+/** The Submitted step of the dashboard's outcome funnel. */
+const submittedStep = (dashboard: ReturnType<typeof within>) => dashboard.getByText("Confirmed as sent").parentElement!
 const request = vi.fn()
 beforeEach(() => {
   submitted = false
@@ -74,11 +79,12 @@ it("a submission confirmation event refreshes Jobs, Applications, the board and 
   const list = within(render(<ApplicationsPage />).container)
   const board = within(render(<ApplicationsPage />).container)
   fireEvent.click(board.getByRole("radio", { name: "Board" }))
-  const dashboard = within(render(<DashboardOverview />).container)
+  const dashboard = within(render(<DashboardToday />).container)
   expect(within((await jobs.findByText("Platform Engineer")).closest("article")!).getByText("Filled")).toBeInTheDocument()
   expect(await list.findByRole("tab", { name: "Tracking (0)" })).toBeInTheDocument()
   expect(within(await board.findByRole("region", { name: "Filled applications" })).getByText("Acme")).toBeInTheDocument()
-  expect(await dashboard.findByRole("link", { name: "0 submitted" })).toBeInTheDocument()
+  expect(await dashboard.findByText("1 application filled and waiting for you to submit")).toBeInTheDocument()
+  expect(submittedStep(dashboard)).toHaveTextContent(/^Submitted\s*0/)
 
   submitted = true
   act(() => publish({ type: "changed", table: "applications" }))
@@ -91,7 +97,7 @@ it("a submission confirmation event refreshes Jobs, Applications, the board and 
   expect(await board.findByRole("tab", { name: "Active (1)" })).toBeInTheDocument()
   await waitFor(() => expect(within(board.getByRole("region", { name: "Filled applications" })).queryByText("Acme")).not.toBeInTheDocument())
   expect(within(board.getByRole("region", { name: "Applied applications" })).getByText("Acme")).toBeInTheDocument()
-  expect(await dashboard.findByRole("link", { name: "1 submitted" })).toBeInTheDocument()
-  expect(dashboard.getByRole("link", { name: "0 filled" })).toBeInTheDocument()
+  await waitFor(() => expect(submittedStep(dashboard)).toHaveTextContent(/^Submitted\s*1/))
+  expect(dashboard.queryByText("1 application filled and waiting for you to submit")).not.toBeInTheDocument()
   expect(screen.queryByText(/reload/i)).not.toBeInTheDocument()
 })

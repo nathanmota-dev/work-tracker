@@ -36,6 +36,11 @@ const dependencies: Record<string, string[]> = {
     "jobs",
     "applications",
   ],
+  // Derived from most of the journey on every read; "dashboard" covers saved goals and dismissals.
+  dashboard: [
+    "dashboard", "applications", "application_stages", "application_events", "application_transitions", "jobs", "job_rankings",
+    "ats_scores", "interviews", "interview_preps", "company_research", "followup_drafts", "outreach_attempts", "recruiters",
+  ],
   metrics: ["profile_metrics"],
   "profile-snapshot": ["profile_metrics"],
   profile: ["profile"],

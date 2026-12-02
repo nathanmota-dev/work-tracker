@@ -4,6 +4,7 @@ import { beforeEach, expect, it, vi } from "vitest"
 import { createAppRouter } from "@/router"
 import { publish } from "@/lib/api"
 import { forgetSetup, type OnboardingStatus } from "@/lib/onboarding"
+import { dashboardData } from "@/test/dashboard"
 
 vi.mock("@/components/ui/select-control", () => ({ SelectControl: (props: React.ComponentProps<"select">) => <select {...props} /> }))
 const request = vi.fn()
@@ -32,6 +33,7 @@ beforeEach(() => {
       return diagnostic
     }
     if (path === "acp/providers") return { providers: [], default: "opencode" }
+    if (path === "dashboard") return dashboardData()
     return []
   })
   window.desktop = { request, connectionStatus: async () => true, onEvent: () => () => {}, readPdf: vi.fn(), savePdf: vi.fn(), chooseSource: vi.fn(), getVersion: async () => "1", openExternal: vi.fn() }
