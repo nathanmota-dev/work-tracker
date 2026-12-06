@@ -1,0 +1,816 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Work Tracker: sua busca de emprego organizada no Linux</title>
+  <meta name="description" content="Work Tracker é um app desktop em Electron para Linux que reúne vagas do LinkedIn, nota ATS, currículos LaTeX sob medida, preenchimento assistido, quadro de candidaturas, recrutadores, entrevistas e agentes de IA locais." />
+  <meta name="theme-color" content="#07080a" />
+  <meta property="og:title" content="Work Tracker — App desktop para Linux" />
+  <meta property="og:description" content="Descubra vagas, avalie compatibilidade ATS, adapte currículos em LaTeX com agentes locais e acompanhe cada candidatura em um único app para Linux." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" href="assets/logo.png" type="image/png" />
+  <link rel="preload" href="assets/fonts/geist.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/fonts/geist-mono.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="assets/styles.css" />
+  <script>document.documentElement.classList.add("js");</script>
+</head>
+<body>
+  <div class="scroll-progress" aria-hidden="true"></div>
+  <div class="nav-sentinel" data-nav-sentinel aria-hidden="true"></div>
+  <a class="skip-link" href="#conteudo" data-i18n="skip">Pular para o conteúdo</a>
+
+  <header class="site-header" data-header>
+    <div class="container">
+      <a class="brand" href="#topo" aria-label="Work Tracker">
+        <span class="brand-mark" aria-hidden="true"><img src="assets/logo.png" alt="" width="28" height="28" /></span>
+        <span>Work Tracker</span>
+      </a>
+      <nav class="site-nav" aria-label="Principal" data-i18n-attr="aria-label:nav.label">
+        <a href="#fluxo" data-i18n="nav.flow">Fluxo</a>
+        <a href="#funcionalidades" data-i18n="nav.features">Recursos</a>
+        <a href="#detalhes" data-i18n="nav.details">Telas do app</a>
+        <a href="#privacidade" data-i18n="nav.privacy">Local-first</a>
+        <a href="#instalar" data-i18n="nav.install">Instalar</a>
+      </nav>
+      <div class="header-actions">
+        <button class="cmd-trigger" type="button" data-open-cmd aria-label="Abrir paleta de comandos">
+          <svg class="icon icon-xs" aria-hidden="true"><use href="#i-search" /></svg>
+          <span data-i18n="nav.palette">Navegar…</span>
+          <span class="kbd">Ctrl K</span>
+        </button>
+        <div class="lang-toggle" role="group" aria-label="Idioma" data-i18n-attr="aria-label:lang.label">
+          <button type="button" data-set-lang="pt" aria-pressed="true">PT</button>
+          <button type="button" data-set-lang="en" aria-pressed="false">EN</button>
+        </div>
+        <a class="icon-btn" href="https://github.com/nathanmota-dev/work-tracker" target="_blank" rel="noopener" aria-label="Work Tracker no GitHub" data-i18n-attr="aria-label:nav.github">
+          <svg class="icon" aria-hidden="true"><use href="#i-github" /></svg>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="conteudo">
+    <!-- Hero -->
+    <section class="hero" id="topo" aria-labelledby="hero-title">
+      <div class="hero-bg" aria-hidden="true"></div>
+      <div class="hero-orb hero-orb-1" aria-hidden="true"></div>
+      <div class="hero-orb hero-orb-2" aria-hidden="true"></div>
+      <div class="hero-orb hero-orb-3" aria-hidden="true"></div>
+      <div class="hero-beams" aria-hidden="true">
+        <span class="beam-line"></span>
+        <span class="beam-line"></span>
+        <span class="beam-line"></span>
+        <span class="beam-line"></span>
+      </div>
+
+      <div class="container hero-top">
+        <h1 id="hero-title" class="hero-stagger" style="--d: 60ms" data-i18n="hero.title">
+          Sua busca de emprego <span class="dim">em um só</span> <span class="grad">workspace</span><em>.</em>
+        </h1>
+
+        <p class="hero-lead hero-stagger" style="--d: 130ms" data-i18n="hero.lead">
+          Um app desktop em Electron para Linux que conecta descoberta no LinkedIn, nota ATS determinística, currículos em LaTeX gerados por agentes locais, preenchimento assistido no Chrome, quadro de candidaturas, recrutadores e entrevistas. Tudo salvo no seu computador.
+        </p>
+
+        <div class="hero-cta hero-stagger" style="--d: 200ms">
+          <a class="btn btn-light btn-lg" data-release-href="appimage" href="https://github.com/nathanmota-dev/work-tracker/releases/latest">
+            <svg class="icon" aria-hidden="true"><use href="#i-download" /></svg>
+            <span data-i18n="hero.download">Baixar AppImage para Linux</span>
+          </a>
+          <a class="btn btn-line btn-lg" href="#instalar">
+            <svg class="icon" aria-hidden="true"><use href="#i-terminal" /></svg>
+            <span data-i18n="hero.howto">Como instalar</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Interactive Coded Work Tracker Desktop Shell -->
+      <div class="hero-media hero-stagger" style="--d: 280ms" data-hero-stage>
+        <div class="hero-glow" aria-hidden="true"></div>
+
+        <div class="hero-screen-bar">
+          <div class="hero-screen-tabs" role="tablist" aria-label="Alternar tela no preview do app" data-demo="hero-tabs">
+            <button type="button" role="tab" data-hero-view="dashboard" aria-selected="true">
+              <svg class="icon" aria-hidden="true"><use href="#i-home" /></svg>
+              <span data-i18n="mod.dashboard">Dashboard</span>
+            </button>
+            <button type="button" role="tab" data-hero-view="jobs" aria-selected="false">
+              <svg class="icon" aria-hidden="true"><use href="#i-briefcase" /></svg>
+              <span data-i18n="hero.tabJobs">Vagas</span>
+            </button>
+            <button type="button" role="tab" data-hero-view="apply" aria-selected="false">
+              <svg class="icon" aria-hidden="true"><use href="#i-file-text" /></svg>
+              <span>Apply</span>
+            </button>
+            <button type="button" role="tab" data-hero-view="applications" aria-selected="false">
+              <svg class="icon" aria-hidden="true"><use href="#i-columns" /></svg>
+              <span data-i18n="mod.applications">Candidaturas</span>
+            </button>
+            <button type="button" role="tab" data-hero-view="agent" aria-selected="false">
+              <svg class="icon" aria-hidden="true"><use href="#i-rocket" /></svg>
+              <span data-i18n="hero.tabAgent">Agente ACP</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="bezel" data-hero-bezel>
+          <div class="bezel-inner">
+            <div class="wt-window app-scope" role="region" aria-label="Prévia interativa da janela do Work Tracker" data-i18n-attr="aria-label:hero.demoLabel">
+              <div class="wt-titlebar" aria-hidden="true">
+                <span class="wt-titlebar-left">
+                  <span class="wt-live-dot"></span>
+                  <span>SQLite WAL · ~/.work-tracker</span>
+                </span>
+                <span>Work Tracker</span>
+                <span class="wt-controls"><i></i><i></i><i></i></span>
+              </div>
+              <div class="wt-shell">
+                <aside class="wt-sidebar" aria-label="Navegação do aplicativo">
+                  <div class="wt-side-brand">
+                    <span class="brand-mark sm"><img src="assets/logo.png" alt="" width="22" height="22" /></span>
+                    <span>WorkTracker</span>
+                  </div>
+                  <button type="button" class="wt-side-search" data-open-cmd>
+                    <svg class="icon icon-xs" aria-hidden="true"><use href="#i-search" /></svg>
+                    <span data-i18n="app.search">Search anything...</span>
+                    <span class="kbd">Ctrl K</span>
+                  </button>
+
+                  <div class="wt-nav-group">
+                    <span class="wt-nav-label">Overview</span>
+                    <button type="button" class="wt-nav-btn is-active" data-hero-view="dashboard">
+                      <svg class="icon" aria-hidden="true"><use href="#i-home" /></svg>
+                      <span>Dashboard</span>
+                    </button>
+                  </div>
+
+                  <div class="wt-nav-group">
+                    <span class="wt-nav-label">Journey</span>
+                    <button type="button" class="wt-nav-btn" data-hero-view="jobs">
+                      <svg class="icon" aria-hidden="true"><use href="#i-briefcase" /></svg>
+                      <span>Jobs</span>
+                      <span class="wt-nav-badge">14</span>
+                    </button>
+                    <button type="button" class="wt-nav-btn" data-hero-view="applications">
+                      <svg class="icon" aria-hidden="true"><use href="#i-clipboard-check" /></svg>
+                      <span>Applications</span>
+                      <span class="wt-nav-badge">9</span>
+                    </button>
+                    <button type="button" class="wt-nav-btn" data-hero-view="apply">
+                      <svg class="icon" aria-hidden="true"><use href="#i-file-text" /></svg>
+                      <span>Apply</span>
+                    </button>
+                    <button type="button" class="wt-nav-btn" data-hero-view="interviews">
+                      <svg class="icon" aria-hidden="true"><use href="#i-calendar-clock" /></svg>
+                      <span>Interviews</span>
+                      <span class="wt-nav-badge">3</span>
+                    </button>
+                    <button type="button" class="wt-nav-btn" data-hero-view="contacts">
+                      <svg class="icon" aria-hidden="true"><use href="#i-users" /></svg>
+                      <span>Contacts</span>
+                    </button>
+                  </div>
+
+                  <div class="wt-nav-group">
+                    <span class="wt-nav-label">You</span>
+                    <button type="button" class="wt-nav-btn" data-hero-view="resumes">
+                      <svg class="icon" aria-hidden="true"><use href="#i-files" /></svg>
+                      <span>Resumes</span>
+                    </button>
+                    <button type="button" class="wt-nav-btn" data-hero-view="profile">
+                      <svg class="icon" aria-hidden="true"><use href="#i-user" /></svg>
+                      <span>Profile</span>
+                    </button>
+                  </div>
+
+                  <div class="wt-side-foot">
+                    <button type="button" class="wt-nav-btn" data-hero-view="agent">
+                      <svg class="icon" aria-hidden="true"><use href="#i-rocket" /></svg>
+                      <span>Agent</span>
+                      <span class="wt-agent-dot" title="ACP connected"></span>
+                    </button>
+                  </div>
+                </aside>
+
+                <div class="wt-main">
+                  <div class="wt-header">
+                    <div class="wt-crumb">
+                      <span>Work Tracker</span>
+                      <span>/</span>
+                      <b data-demo="hero-crumb">Dashboard</b>
+                    </div>
+                    <span class="wt-badge blue" data-demo="hero-status">ACP Ready · OpenCode</span>
+                  </div>
+                  <div class="wt-body" data-demo="hero-body"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Animated Count-Up Stats -->
+      <div class="container">
+        <dl class="stats" data-reveal>
+          <div>
+            <dt class="tabular"><span data-count="10">10</span>+</dt>
+            <dd data-i18n="stats.screens">telas integradas da descoberta à oferta</dd>
+          </div>
+          <div>
+            <dt class="tabular"><span data-count="115">115</span>+</dt>
+            <dd data-i18n="stats.ats">termos canônicos no motor de nota ATS sem LLM</dd>
+          </div>
+          <div>
+            <dt class="tabular"><span data-count="0">0</span></dt>
+            <dd data-i18n="stats.zero">servidores, contas na nuvem ou telemetria</dd>
+          </div>
+          <div>
+            <dt>MIT</dt>
+            <dd data-i18n="stats.mit">open source para Linux x64, com auto-update</dd>
+          </div>
+        </dl>
+      </div>
+
+      <!-- Infinite Local-First Stack Marquee -->
+      <div class="marquee-wrap" aria-hidden="true">
+        <div class="marquee-track">
+          <span class="marquee-pill"><i></i>Electron + React</span>
+          <span class="marquee-pill"><i class="em"></i>Node.js 24 + SQLite WAL</span>
+          <span class="marquee-pill"><i class="vi"></i>ACP · OpenCode &amp; Claude Code</span>
+          <span class="marquee-pill"><i></i>LinkedIn MCP Server</span>
+          <span class="marquee-pill"><i class="em"></i>Chrome DevTools MCP</span>
+          <span class="marquee-pill"><i class="am"></i>pdfLaTeX + Poppler</span>
+          <span class="marquee-pill"><i></i>HTTP + WebSocket API</span>
+          <span class="marquee-pill"><i class="em"></i>CLI work-tracker</span>
+          <span class="marquee-pill"><i class="vi"></i>100% Local ~/.work-tracker</span>
+          <span class="marquee-pill"><i class="am"></i>Linux x64 AppImage</span>
+          <!-- duplicate for seamless infinite loop -->
+          <span class="marquee-pill"><i></i>Electron + React</span>
+          <span class="marquee-pill"><i class="em"></i>Node.js 24 + SQLite WAL</span>
+          <span class="marquee-pill"><i class="vi"></i>ACP · OpenCode &amp; Claude Code</span>
+          <span class="marquee-pill"><i></i>LinkedIn MCP Server</span>
+          <span class="marquee-pill"><i class="em"></i>Chrome DevTools MCP</span>
+          <span class="marquee-pill"><i class="am"></i>pdfLaTeX + Poppler</span>
+          <span class="marquee-pill"><i></i>HTTP + WebSocket API</span>
+          <span class="marquee-pill"><i class="em"></i>CLI work-tracker</span>
+          <span class="marquee-pill"><i class="vi"></i>100% Local ~/.work-tracker</span>
+          <span class="marquee-pill"><i class="am"></i>Linux x64 AppImage</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 01: Interactive 5-Stage Pipeline -->
+    <section class="section" id="fluxo" aria-labelledby="flow-title">
+      <div class="container">
+        <div class="section-head" data-reveal>
+          <p class="label"><span class="label-index">01</span><span data-i18n="flow.eyebrow">Jornada conectada</span></p>
+          <div class="section-intro">
+            <h2 id="flow-title" data-i18n="flow.title">Da vaga no LinkedIn até a oferta, sem planilhas soltas</h2>
+            <p class="section-lead" data-i18n="flow.lead">
+              Cada etapa alimenta a seguinte no mesmo banco SQLite local. O agente acelera pesquisa, pontuação, currículo e preenchimento — mas a revisão e o clique final de envio são sempre seus.
+            </p>
+          </div>
+        </div>
+
+        <div class="pipeline-box" data-reveal>
+          <div class="pipeline-rail" role="tablist" aria-label="Etapas do fluxo do Work Tracker" data-demo="pipeline-nodes">
+            <span class="pipeline-beam-line" aria-hidden="true"></span>
+            <button type="button" class="pipe-node" role="tab" data-pipe="0" aria-selected="true">
+              <div class="pipe-top">
+                <span class="pipe-ico"><svg class="icon" aria-hidden="true"><use href="#i-search" /></svg></span>
+                <span class="pipe-step">01</span>
+              </div>
+              <h3 data-i18n="pipe.0.t">Descoberta</h3>
+              <p data-i18n="pipe.0.s">Busca vagas no LinkedIn via MCP ou cadastro manual por URL.</p>
+              <span class="pipe-tag">LinkedIn MCP</span>
+            </button>
+            <button type="button" class="pipe-node" role="tab" data-pipe="1" aria-selected="false">
+              <div class="pipe-top">
+                <span class="pipe-ico"><svg class="icon" aria-hidden="true"><use href="#i-target" /></svg></span>
+                <span class="pipe-step">02</span>
+              </div>
+              <h3 data-i18n="pipe.1.t">Triagem &amp; ATS</h3>
+              <p data-i18n="pipe.1.s">Nota ATS instantânea, portões de idioma/visto e ranking em lote.</p>
+              <span class="pipe-tag">115+ keywords</span>
+            </button>
+            <button type="button" class="pipe-node" role="tab" data-pipe="2" aria-selected="false">
+              <div class="pipe-top">
+                <span class="pipe-ico"><svg class="icon" aria-hidden="true"><use href="#i-file-text" /></svg></span>
+                <span class="pipe-step">03</span>
+              </div>
+              <h3 data-i18n="pipe.2.t">Currículo LaTeX</h3>
+              <p data-i18n="pipe.2.s">Adapta seu currículo base no idioma da vaga e compila PDF validado.</p>
+              <span class="pipe-tag">pdflatex + ACP</span>
+            </button>
+            <button type="button" class="pipe-node" role="tab" data-pipe="3" aria-selected="false">
+              <div class="pipe-top">
+                <span class="pipe-ico"><svg class="icon" aria-hidden="true"><use href="#i-globe" /></svg></span>
+                <span class="pipe-step">04</span>
+              </div>
+              <h3 data-i18n="pipe.3.t">Preenchimento</h3>
+              <p data-i18n="pipe.3.s">Preenche o portal no Chrome usando suas respostas reutilizáveis.</p>
+              <span class="pipe-tag">Human review</span>
+            </button>
+            <button type="button" class="pipe-node" role="tab" data-pipe="4" aria-selected="false">
+              <div class="pipe-top">
+                <span class="pipe-ico"><svg class="icon" aria-hidden="true"><use href="#i-columns" /></svg></span>
+                <span class="pipe-step">05</span>
+              </div>
+              <h3 data-i18n="pipe.4.t">Funil &amp; Entrevistas</h3>
+              <p data-i18n="pipe.4.s">Kanban, follow-ups, recrutadores, calendário e dossiê de empresa.</p>
+              <span class="pipe-tag">Board + Prep</span>
+            </button>
+          </div>
+
+          <div class="pipeline-detail" data-demo="pipeline-detail"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 02: All Modules Spec Grid -->
+    <section class="section" id="funcionalidades" aria-labelledby="features-title">
+      <div class="container">
+        <div class="section-head" data-reveal>
+          <p class="label"><span class="label-index">02</span><span data-i18n="features.eyebrow">Tudo num só lugar</span></p>
+          <div class="section-intro">
+            <h2 id="features-title" data-i18n="features.title">Feito para quem leva a busca de emprego a sério</h2>
+            <p class="section-lead" data-i18n="features.lead">
+              Em vez de misturar abas do navegador, planilhas, pastas de PDFs e prompts perdidos, cada parte do processo tem sua própria tela conectada ao mesmo histórico local.
+            </p>
+          </div>
+        </div>
+
+        <ul class="feature-grid" data-reveal>
+          <li class="feature" data-spotlight>
+            <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-home" /></svg></span>
+            <h3 data-i18n="f.dash.t">Dashboard Today &amp; Funil</h3>
+            <p data-i18n="f.dash.d">Lista priorizada do que vence hoje, funil de conversão (Enviadas → Respostas → Entrevistas → Oferta) e tendências das últimas 8 semanas.</p>
+          </li>
+          <li class="feature" data-spotlight>
+            <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-briefcase" /></svg></span>
+            <h3 data-i18n="f.jobs.t">Descoberta &amp; Shortlist</h3>
+            <p data-i18n="f.jobs.d">Busque vagas no LinkedIn via MCP ou cadastre manualmente com prazo de inscrição, filtros por modalidade e selos de urgência.</p>
+          </li>
+          <li class="feature" data-spotlight>
+            <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-target" /></svg></span>
+            <h3 data-i18n="f.ats.t">Nota ATS sem LLM</h3>
+            <p data-i18n="f.ats.d">Cálculo determinístico instantâneo com 115+ termos técnicos ponderados entre requisitos obrigatórios e diferenciais, em cache local.</p>
+          </li>
+          <li class="feature" data-spotlight>
+            <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-filter" /></svg></span>
+            <h3 data-i18n="f.gates.t">Triagem IA &amp; Deal-breakers</h3>
+            <p data-i18n="f.gates.d">Avalia vagas em lote em Technical, Experience e Career Alignment e sinaliza exigências eliminatórias de idioma ou elegibilidade.</p>
+          </li>
+          <li class="feature" data-spotlight>
+            <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-file-text" /></svg></span>
+            <h3 data-i18n="f.apply.t">Apply &amp; Currículo LaTeX</h3>
+            <p data-i18n="f.apply.d">Gera currículo adaptado ao idioma da vaga via pdfLaTeX, compara PDF base x adaptado lado a lado e versiona cada execução.</p>
+          </li>
+          <li class="feature" data-spotlight>
+            <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-globe" /></svg></span>
+            <h3 data-i18n="f.fill.t">Preenchimento assistido</h3>
+            <p data-i18n="f.fill.d">Abre o portal no Chrome MCP, preenche campos usando suas respostas salvas e entrega um checklist para você revisar e enviar.</p>
+          </li>
+          <li class="feature" data-spotlight>
+            <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-files" /></svg></span>
+            <h3 data-i18n="f.resumes.t">Variantes de currículo</h3>
+            <p data-i18n="f.resumes.d">Crie currículos reutilizáveis por stack (ex.: Back-End · Node/TS), importe PDFs prontos e veja o anel de nota ATS em cada card.</p>
+          </li>
+          <li class="feature" data-spotlight>
+            <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-columns" /></svg></span>
+            <h3 data-i18n="f.board.t">Quadro Kanban &amp; Follow-ups</h3>
+            <p data-i18n="f.board.d">Acompanhe etapas configuráveis em quadro ou cards. Vagas paradas há 10+ dias disparam rascunhos de follow-up e agradecimento.</p>
+          </li>
+          <li class="feature" data-spotlight>
+            <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-calendar-clock" /></svg></span>
+            <h3 data-i18n="f.int.t">Entrevistas &amp; Interview Prep</h3>
+            <p data-i18n="f.int.d">Calendário semanal de entrevistas + pesquisa de empresa em cache de 30 dias com fontes verificadas para preparar cada rodada.</p>
+          </li>
+          <li class="feature" data-spotlight>
+            <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-users" /></svg></span>
+            <h3 data-i18n="f.rec.t">Recrutadores &amp; Outreach</h3>
+            <p data-i18n="f.rec.d">Encontre recrutadores técnicos, redija notas de conexão dentro dos 300 caracteres, gerencie cooldown por empresa e créditos de InMail.</p>
+          </li>
+          <li class="feature" data-spotlight>
+            <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-user" /></svg></span>
+            <h3 data-i18n="f.prof.t">Perfil &amp; Respostas reutilizáveis</h3>
+            <p data-i18n="f.prof.d">Importe seu PDF do LinkedIn, JSON ou currículo qualquer. O app extrai seus dados e alimenta o catálogo de respostas automaticamente.</p>
+          </li>
+          <li class="feature" data-spotlight>
+            <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-rocket" /></svg></span>
+            <h3 data-i18n="f.acp.t">Agentes ACP + CLI local</h3>
+            <p data-i18n="f.acp.d">Conecte OpenCode ou Claude Code via ACP com permissões claras, streaming em tempo real e uma CLI completa (`work-tracker`).</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Section 03: Interactive UI Replicas in Detail -->
+    <section class="section" id="detalhes" aria-labelledby="spot-title">
+      <div class="container">
+        <div class="section-head" data-reveal>
+          <p class="label"><span class="label-index">03</span><span data-i18n="spot.eyebrow">Telas do app em detalhe</span></p>
+          <div class="section-intro">
+            <h2 id="spot-title" data-i18n="spot.title">Veja e teste a interface real, construída em código</h2>
+            <p class="section-lead" data-i18n="spot.lead">
+              Cada bloco abaixo replica o visual escuro e o comportamento real das telas do Work Tracker. Clique nas abas, conclua pendências, avance cards e simule o agente.
+            </p>
+          </div>
+        </div>
+
+        <div class="spotlights">
+          <!-- Spotlight 1 (Wide): Dashboard Today + Outcome Funnel -->
+          <article class="spotlight wide" data-reveal>
+            <div class="spotlight-copy">
+              <p class="eyebrow"><svg class="icon" aria-hidden="true"><use href="#i-home" /></svg><span data-i18n="mod.dashboard">Dashboard</span></p>
+              <h3 data-i18n="s1.title">O que precisa de você hoje — e se a busca está funcionando</h3>
+              <p data-i18n="s1.lead">O painel combina pendências agrupadas por urgência (prazos, follow-ups, envios pendentes e entrevistas) com o funil real de conversão e tendência semanal das suas candidaturas.</p>
+              <ul class="points">
+                <li data-i18n="s1.p1">Pendências agrupadas em <strong>Due today</strong>, <strong>This week</strong> e <strong>When you can</strong></li>
+                <li data-i18n="s1.p2">Funil de 4 etapas com taxas de conversão entre cada passo</li>
+                <li data-i18n="s1.p3">Gráfico comparativo de candidaturas enviadas vs. respostas nas últimas 8 semanas</li>
+              </ul>
+            </div>
+            <div class="demo">
+              <div class="stage app-scope">
+                <div class="wt-dash-grid" data-demo="dashboard-spotlight"></div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Spotlight 2 (Wide): Jobs Triage + Deterministic ATS Match -->
+          <article class="spotlight wide" data-reveal>
+            <div class="spotlight-copy">
+              <p class="eyebrow"><svg class="icon" aria-hidden="true"><use href="#i-briefcase" /></svg><span data-i18n="mod.jobs">Vagas &amp; ATS</span></p>
+              <h3 data-i18n="s2.title">Triagem em lote com nota ATS transparente e portões de elegibilidade</h3>
+              <p data-i18n="s2.lead">Filtre vagas salvas por aderência real antes de investir tempo. O motor ATS calcula cobertura de palavras-chave localmente sem gastar tokens, enquanto o agente pontua Technical, Experience e Career Alignment.</p>
+              <ul class="points">
+                <li data-i18n="s2.p1">Ordenação por <strong>Melhor nota ATS</strong>, <strong>Fit Score</strong> ou <strong>Prazo</strong></li>
+                <li data-i18n="s2.p2"><strong>Hide failed</strong> recolhe vagas que reprovam seus deal-breakers de idioma ou visto</li>
+                <li data-i18n="s2.p3">Seleção múltipla para enfileirar preparação ou ranking em lote</li>
+              </ul>
+            </div>
+            <div class="demo">
+              <div class="stage app-scope" data-demo="jobs-spotlight"></div>
+            </div>
+          </article>
+
+          <!-- Spotlight 3: Apply Studio (LaTeX Resume + Portal Autofill) -->
+          <article class="spotlight" data-reveal>
+            <div class="spotlight-copy">
+              <p class="eyebrow"><svg class="icon" aria-hidden="true"><use href="#i-file-text" /></svg><span>Apply Studio</span></p>
+              <h3 data-i18n="s3.title">Currículo LaTeX sob medida e preenchimento de portal sob seu controle</h3>
+              <p data-i18n="s3.lead">Da descrição da vaga até a confirmação de envio em 4 passos claros. Gere um PDF adaptado no idioma da vaga ou reutilize uma variante salva, compare as mudanças e revise o formulário preenchido no Chrome.</p>
+              <ul class="points">
+                <li data-i18n="s3.p1">Stepper de 4 fases: <strong>Description → Resume → Fill → Submission</strong></li>
+                <li data-i18n="s3.p2">Compilação local com <code>pdflatex</code> + validação de páginas e cobertura ATS</li>
+                <li data-i18n="s3.p3">O agente preenche o portal e para na revisão: você sempre faz o envio final</li>
+              </ul>
+            </div>
+            <div class="demo">
+              <div class="stage app-scope" data-demo="apply-spotlight"></div>
+            </div>
+          </article>
+
+          <!-- Spotlight 4 (Wide): Applications Kanban Board + Follow-ups -->
+          <article class="spotlight wide" data-reveal>
+            <div class="spotlight-copy">
+              <p class="eyebrow"><svg class="icon" aria-hidden="true"><use href="#i-columns" /></svg><span data-i18n="mod.applications">Candidaturas</span></p>
+              <h3 data-i18n="s4.title">Cada processo em etapas configuráveis — com lembrete automático de follow-up</h3>
+              <p data-i18n="s4.lead">Alterne entre visão em quadro Kanban ou cards. Candidaturas silenciosas há 10+ dias destacam-se automaticamente com rascunhos de follow-up de 60–120 palavras baseados apenas no que você enviou.</p>
+              <ul class="points">
+                <li data-i18n="s4.p1">Origem identificada: preparação assistida pelo agente ou cadastro manual</li>
+                <li data-i18n="s4.p2">Histórico completo de movimentação de etapas, artefatos PDF e notas</li>
+                <li data-i18n="s4.p3">Rascunhos de follow-up e agradecimento pós-entrevista prontos para copiar</li>
+              </ul>
+            </div>
+            <div class="demo">
+              <div class="stage app-scope" data-demo="board-spotlight"></div>
+            </div>
+          </article>
+
+          <!-- Duo 1: Interviews Calendar + Contacts / Recruiters -->
+          <div class="duo">
+            <article class="tile" data-reveal data-spotlight>
+              <div class="duo-copy">
+                <p class="eyebrow"><svg class="icon" aria-hidden="true"><use href="#i-calendar-clock" /></svg><span data-i18n="mod.interviews">Entrevistas &amp; Prep</span></p>
+                <h3 data-i18n="d1.title">Calendário de rodadas e pesquisa de empresa em cache</h3>
+                <p data-i18n="d1.lead">Visualize suas próximas entrevistas na semana e abra o pacote de preparação com dossiê da empresa em cache de 30 dias e fontes verificadas.</p>
+              </div>
+              <div class="duo-demo">
+                <div class="duo-inner app-scope" data-demo="interviews-demo"></div>
+              </div>
+            </article>
+
+            <article class="tile" data-reveal data-spotlight>
+              <div class="duo-copy">
+                <p class="eyebrow"><svg class="icon" aria-hidden="true"><use href="#i-users" /></svg><span data-i18n="mod.contacts">Contatos &amp; Outreach</span></p>
+                <h3 data-i18n="d2.title">Recrutadores priorizados e notas sob controle</h3>
+                <p data-i18n="d2.lead">Encontre recrutadores técnicos, edite a nota de conexão com contador de 300 caracteres, acompanhe cooldown por empresa e saldo de InMail.</p>
+              </div>
+              <div class="duo-demo">
+                <div class="duo-inner app-scope" data-demo="contacts-demo"></div>
+              </div>
+            </article>
+          </div>
+
+          <!-- Duo 2: Reusable Resumes + ACP Agent Hub -->
+          <div class="duo">
+            <article class="tile" data-reveal data-spotlight>
+              <div class="duo-copy">
+                <p class="eyebrow"><svg class="icon" aria-hidden="true"><use href="#i-files" /></svg><span data-i18n="mod.resumes">Biblioteca de currículos</span></p>
+                <h3 data-i18n="d3.title">Gere uma vez por stack, reutilize em vagas parecidas</h3>
+                <p data-i18n="d3.lead">Organize seu currículo base e variantes por papel e stack — ou importe PDFs prontos. Cada card traz o anel de nota ATS e aviso quando seu perfil muda.</p>
+              </div>
+              <div class="duo-demo">
+                <div class="duo-inner app-scope" data-demo="resumes-demo"></div>
+              </div>
+            </article>
+
+            <article class="tile" data-reveal data-spotlight>
+              <div class="duo-copy">
+                <p class="eyebrow"><svg class="icon" aria-hidden="true"><use href="#i-rocket" /></svg><span data-i18n="mod.agent">Agentes ACP &amp; MCP</span></p>
+                <h3 data-i18n="d4.title">OpenCode ou Claude Code rodando localmente via ACP</h3>
+                <p data-i18n="d4.lead">Escolha o provedor e modelo que preferir, acompanhe eventos em tempo real e aprove permissões sensíveis em ambiente isolado dentro de <code>~/.work-tracker</code>.</p>
+              </div>
+              <div class="duo-demo">
+                <div class="duo-inner app-scope" data-demo="agent-demo"></div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 04: Privacy & Local-First -->
+    <section class="section" id="privacidade" aria-labelledby="privacy-title">
+      <div class="container">
+        <div class="section-head" data-reveal>
+          <p class="label"><span class="label-index">04</span><span data-i18n="priv.eyebrow">Privacidade &amp; Arquitetura</span></p>
+          <div class="section-intro">
+            <h2 id="privacy-title" data-i18n="priv.title">Seus dados de carreira ficam no seu computador</h2>
+            <p class="section-lead" data-i18n="priv.lead">
+              Sem conta obrigatória, sem SaaS trancando seu histórico e sem telemetria. O Work Tracker roda um backend Node.js + SQLite local e só conversa com as integrações que você ativa.
+            </p>
+          </div>
+        </div>
+
+        <div class="privacy-grid">
+          <div class="tile privacy-card" data-reveal data-spotlight>
+            <p class="tile-label"><svg class="icon" aria-hidden="true"><use href="#i-database" /></svg><span data-i18n="priv.c1t">Banco local SQLite</span></p>
+            <p data-i18n="priv.c1">Vagas, currículos, PDFs gerados, candidaturas, entrevistas e respostas ficam em <code>~/.work-tracker/work-tracker.db</code> em modo WAL, com backups automáticos antes de migrações.</p>
+          </div>
+          <div class="tile privacy-card" data-reveal data-spotlight>
+            <p class="tile-label"><svg class="icon" aria-hidden="true"><use href="#i-lock" /></svg><span data-i18n="priv.c2t">Sessões isoladas</span></p>
+            <p data-i18n="priv.c2">Autenticações do OpenCode, Claude Code e perfis do Chrome ficam isoladas em <code>~/.work-tracker/agents</code> e <code>browsers/</code> — sem tocar nas configurações globais do seu terminal.</p>
+          </div>
+          <div class="tile privacy-card" data-reveal data-spotlight>
+            <p class="tile-label"><svg class="icon" aria-hidden="true"><use href="#i-shield-check" /></svg><span data-i18n="priv.c3t">Controle humano &amp; MIT</span></p>
+            <p data-i18n="priv.c3">Sem envio cego de candidaturas, sem anúncios e sem rastreamento. Todo o código-fonte é aberto sob licença MIT no GitHub para você auditar ou personalizar.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 05: Install on Linux -->
+    <section class="section" id="instalar" aria-labelledby="install-title">
+      <div class="container">
+        <div class="section-head" data-reveal>
+          <p class="label"><span class="label-index">05</span><span data-i18n="inst.eyebrow">Instalação no Linux</span></p>
+          <div class="section-intro">
+            <h2 id="install-title" data-i18n="inst.title">Pronto para rodar no Linux em um minuto</h2>
+            <p class="section-lead" data-i18n="inst.lead">
+              O Work Tracker é distribuído para Linux x64 em AppImage com atualizações dentro do app. Os comandos abaixo já apontam para a versão mais recente publicada no GitHub.
+            </p>
+          </div>
+        </div>
+
+        <div class="install">
+          <div class="tile install-main" data-reveal data-spotlight>
+            <div class="install-tabs" role="tablist" aria-label="Método de instalação" data-demo="install-tabs">
+              <button type="button" role="tab" id="tab-appimage" aria-controls="panel-appimage" aria-selected="true" data-tab="appimage">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="#i-package" /></svg>
+                <span data-i18n="inst.tabAppImage">AppImage (recomendado)</span>
+              </button>
+              <button type="button" role="tab" id="tab-deps" aria-controls="panel-deps" aria-selected="false" tabindex="-1" data-tab="deps">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="#i-cpu" /></svg>
+                <span data-i18n="inst.tabDeps">PDF &amp; Agentes ACP</span>
+              </button>
+              <button type="button" role="tab" id="tab-source" aria-controls="panel-source" aria-selected="false" tabindex="-1" data-tab="source">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="#i-terminal" /></svg>
+                <span data-i18n="inst.tabSource">Do código-fonte</span>
+              </button>
+            </div>
+
+            <!-- Panel 1: AppImage -->
+            <div role="tabpanel" id="panel-appimage" aria-labelledby="tab-appimage">
+              <ol class="steps">
+                <li>
+                  <h3 data-i18n="inst.ai1t">Baixe o AppImage mais recente</h3>
+                  <p><span data-i18n="inst.file">Arquivo</span> <code data-release="appimage-file">work-tracker-0.0.2-x86_64.AppImage</code></p>
+                  <div>
+                    <a class="btn btn-light" data-release-href="appimage" href="https://github.com/nathanmota-dev/work-tracker/releases/latest">
+                      <svg class="icon" aria-hidden="true"><use href="#i-download" /></svg>
+                      <span data-i18n="inst.downloadAppImage">Baixar AppImage</span>
+                    </a>
+                  </div>
+                </li>
+                <li>
+                  <h3 data-i18n="inst.ai2t">Dê permissão de execução e guarde em uma pasta gravável</h3>
+                  <div class="code">
+                    <pre><span class="prompt">$ </span><span data-copy-src>chmod +x <span data-release="appimage-file">work-tracker-*-x86_64.AppImage</span>
+./<span data-release="appimage-file">work-tracker-*-x86_64.AppImage</span></span></pre>
+                    <button class="icon-btn sm copy-btn" type="button" aria-label="Copiar comando" data-i18n-attr="aria-label:inst.copy"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy" /></svg></button>
+                  </div>
+                  <p data-i18n="inst.ai2">Manter o AppImage em uma pasta com permissão de escrita permite baixar e instalar novas versões com 1 clique em <strong>Settings → Updates</strong>.</p>
+                </li>
+                <li>
+                  <h3 data-i18n="inst.ai3t">Ubuntu com AppArmor bloqueando o sandbox?</h3>
+                  <div class="code">
+                    <pre><span class="prompt">$ </span><span data-copy-src>./<span data-release="appimage-file">work-tracker-*-x86_64.AppImage</span> --no-sandbox</span></pre>
+                    <button class="icon-btn sm copy-btn" type="button" aria-label="Copiar comando" data-i18n-attr="aria-label:inst.copy"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy" /></svg></button>
+                  </div>
+                  <p data-i18n="inst.ai3">Comum no Ubuntu 24.04+: passe <code>--no-sandbox</code> explicitamente se o AppArmor restringir namespaces não privilegiados.</p>
+                </li>
+              </ol>
+            </div>
+
+            <!-- Panel 2: PDF & ACP Agents -->
+            <div role="tabpanel" id="panel-deps" aria-labelledby="tab-deps" hidden>
+              <ol class="steps">
+                <li>
+                  <h3 data-i18n="inst.dep1t">Ferramentas para compilação de PDF LaTeX</h3>
+                  <div class="code">
+                    <pre><span class="prompt">$ </span><span data-copy-src>sudo apt install latexmk texlive-latex-base texlive-latex-extra texlive-fonts-extra poppler-utils</span></pre>
+                    <button class="icon-btn sm copy-btn" type="button" aria-label="Copiar comando" data-i18n-attr="aria-label:inst.copy"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy" /></svg></button>
+                  </div>
+                  <p data-i18n="inst.dep1">Fornece <code>latexmk</code>, <code>pdflatex</code>, <code>pdfinfo</code>, <code>pdftotext</code> e os pacotes Roboto, titlesec, enumitem e fancyhdr.</p>
+                </li>
+                <li>
+                  <h3 data-i18n="inst.dep2t">Login isolado do OpenCode (opcional para providers próprios)</h3>
+                  <div class="code">
+                    <pre><span class="prompt">$ </span><span data-copy-src>XDG_DATA_HOME="$HOME/.work-tracker/agents/data" opencode auth login</span></pre>
+                    <button class="icon-btn sm copy-btn" type="button" aria-label="Copiar comando" data-i18n-attr="aria-label:inst.copy"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy" /></svg></button>
+                  </div>
+                  <p data-i18n="inst.dep2">O OpenCode já funciona de imediato com modelos gratuitos; rode o comando acima se quiser conectar suas próprias chaves.</p>
+                </li>
+                <li>
+                  <h3 data-i18n="inst.dep3t">Login isolado do Claude Code</h3>
+                  <div class="code">
+                    <pre><span class="prompt">$ </span><span data-copy-src>CLAUDE_CONFIG_DIR="$HOME/.work-tracker/agents/claude" claude auth login</span></pre>
+                    <button class="icon-btn sm copy-btn" type="button" aria-label="Copiar comando" data-i18n-attr="aria-label:inst.copy"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy" /></svg></button>
+                  </div>
+                  <p data-i18n="inst.dep3">Os agentes não reaproveitam logins do seu terminal global — tudo fica isolado em <code>~/.work-tracker/agents/</code>.</p>
+                </li>
+              </ol>
+            </div>
+
+            <!-- Panel 3: From Source -->
+            <div role="tabpanel" id="panel-source" aria-labelledby="tab-source" hidden>
+              <ol class="steps">
+                <li>
+                  <h3 data-i18n="inst.src1t">Clone e instale as dependências (Node.js 24+)</h3>
+                  <div class="code">
+                    <pre><span class="prompt">$ </span><span data-copy-src>git clone https://github.com/nathanmota-dev/work-tracker.git
+cd work-tracker &amp;&amp; npm install</span></pre>
+                    <button class="icon-btn sm copy-btn" type="button" aria-label="Copiar comando" data-i18n-attr="aria-label:inst.copy"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy" /></svg></button>
+                  </div>
+                </li>
+                <li>
+                  <h3 data-i18n="inst.src2t">Execute em modo desenvolvimento ou gere o AppImage</h3>
+                  <div class="code">
+                    <pre><span class="prompt">$ </span><span data-copy-src>npm run dev
+# ou gere o pacote AppImage em release/
+npm run package</span></pre>
+                    <button class="icon-btn sm copy-btn" type="button" aria-label="Copiar comando" data-i18n-attr="aria-label:inst.copy"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy" /></svg></button>
+                  </div>
+                  <p data-i18n="inst.src2">Os servidores MCP padrão (LinkedIn e Chrome DevTools) são preparados pelo próprio backend em <code>~/.work-tracker/tools</code>.</p>
+                </li>
+              </ol>
+            </div>
+          </div>
+
+          <aside class="install-side">
+            <div class="tile side-card" data-reveal data-spotlight>
+              <p class="tile-label"><svg class="icon" aria-hidden="true"><use href="#i-monitor" /></svg><span data-i18n="inst.reqT">Requisitos</span></p>
+              <ul>
+                <li data-i18n="inst.req1">Linux x64 (Ubuntu, Debian e derivados) com FUSE (<code>libfuse2</code> / <code>libfuse2t64</code>) para AppImage.</li>
+                <li data-i18n="inst.req2">Opcional para PDFs: <code>latexmk</code>, <code>pdflatex</code> e Poppler (<code>pdfinfo</code>, <code>pdftotext</code>).</li>
+                <li data-i18n="inst.req3">Opcional para agentes: OpenCode ou Claude Code instalados localmente.</li>
+                <li class="no" data-i18n="inst.req4">Pacote oficial atual voltado para Linux x64 (sem instalador oficial Windows/macOS ainda).</li>
+              </ul>
+            </div>
+
+            <div class="tile side-card" data-reveal data-spotlight>
+              <p class="tile-label"><svg class="icon" aria-hidden="true"><use href="#i-refresh-cw" /></svg><span data-i18n="inst.updT">Atualizações automáticas</span></p>
+              <p data-i18n="inst.upd">O AppImage verifica novas releases a cada 12 horas. Em <strong>Settings → Updates</strong> você baixa e reinicia na nova versão com 1 clique, sem alterar seus dados em <code>~/.work-tracker</code>.</p>
+            </div>
+
+            <a class="tile side-card side-link" href="https://github.com/nathanmota-dev/work-tracker/blob/main/docs/desenvolvimento.md" target="_blank" rel="noopener" data-reveal data-spotlight>
+              <p class="tile-label">
+                <svg class="icon" aria-hidden="true"><use href="#i-book-open" /></svg>
+                <span data-i18n="inst.guideT">Guia de desenvolvimento e atalho .desktop</span>
+                <svg class="icon icon-sm arrow" aria-hidden="true"><use href="#i-external-link" /></svg>
+              </p>
+              <p data-i18n="inst.guide">Veja como registrar o Work Tracker no menu de aplicativos do Linux, usar a CLI isolada e diagnosticar integrações com <code>work-tracker doctor</code>.</p>
+            </a>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- Final CTA -->
+    <section class="section cta-section" aria-labelledby="cta-title">
+      <div class="container">
+        <div class="cta-wrap" data-reveal>
+          <div class="cta">
+            <div class="cta-bg" aria-hidden="true"></div>
+            <span class="brand-mark lg" aria-hidden="true"><img src="assets/logo.png" alt="" width="52" height="52" /></span>
+            <h2 id="cta-title" data-i18n="cta.title">Pronto para controlar <span class="dim">sua próxima vaga?</span></h2>
+            <p class="section-lead" data-i18n="cta.lead">Gratuito, código aberto (MIT), 100% local e feito para Linux.</p>
+            <div class="hero-cta">
+              <a class="btn btn-light btn-lg" data-release-href="appimage" href="https://github.com/nathanmota-dev/work-tracker/releases/latest">
+                <svg class="icon" aria-hidden="true"><use href="#i-download" /></svg>
+                <span data-i18n="hero.download">Baixar AppImage para Linux</span>
+              </a>
+              <a class="btn btn-line btn-lg" href="https://github.com/nathanmota-dev/work-tracker" target="_blank" rel="noopener">
+                <svg class="icon" aria-hidden="true"><use href="#i-github" /></svg>
+                <span data-i18n="cta.repo">Ver no GitHub</span>
+              </a>
+            </div>
+            <p class="release-line">
+              <span data-i18n="hero.release">Versão</span>
+              <b class="tabular" data-release="version">v0.0.2</b>
+              <span aria-hidden="true">·</span>
+              <span>Linux x64 AppImage</span>
+              <span aria-hidden="true">·</span>
+              <span>Electron + Node.js 24</span>
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="#topo">
+            <span class="brand-mark sm" aria-hidden="true"><img src="assets/logo.png" alt="" width="22" height="22" /></span>
+            Work Tracker
+          </a>
+          <p data-i18n="footer.tagline">App desktop para Linux que centraliza descoberta de vagas, currículos sob medida, preenchimento assistido, recrutadores e entrevistas.</p>
+        </div>
+        <nav class="footer-links" aria-label="Rodapé" data-i18n-attr="aria-label:footer.label">
+          <div>
+            <h2 data-i18n="footer.product">Produto</h2>
+            <ul>
+              <li><a href="#fluxo" data-i18n="nav.flow">Fluxo</a></li>
+              <li><a href="#funcionalidades" data-i18n="nav.features">Recursos</a></li>
+              <li><a href="#detalhes" data-i18n="nav.details">Telas do app</a></li>
+              <li><a href="#instalar" data-i18n="nav.install">Instalar</a></li>
+            </ul>
+          </div>
+          <div>
+            <h2 data-i18n="footer.project">Projeto</h2>
+            <ul>
+              <li><a href="https://github.com/nathanmota-dev/work-tracker" target="_blank" rel="noopener" data-i18n="footer.source">Código-fonte</a></li>
+              <li><a href="https://github.com/nathanmota-dev/work-tracker/releases" target="_blank" rel="noopener" data-i18n="footer.releases">Versões</a></li>
+              <li><a href="https://github.com/nathanmota-dev/work-tracker/issues" target="_blank" rel="noopener" data-i18n="footer.issues">Relatar problema</a></li>
+            </ul>
+          </div>
+          <div>
+            <h2 data-i18n="footer.docs">Documentação</h2>
+            <ul>
+              <li><a href="https://github.com/nathanmota-dev/work-tracker/blob/main/README.md" target="_blank" rel="noopener">README</a></li>
+              <li><a href="https://github.com/nathanmota-dev/work-tracker/blob/main/docs/desenvolvimento.md" target="_blank" rel="noopener" data-i18n="footer.dev">Guia Linux &amp; CLI</a></li>
+              <li><a href="https://github.com/nathanmota-dev/work-tracker/blob/main/LICENSE" target="_blank" rel="noopener" data-i18n="footer.license">Licença MIT</a></li>
+            </ul>
+          </div>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <span>© <span data-year>2026</span> Work Tracker · <span data-i18n="footer.license">Licença MIT</span></span>
+        <a class="to-top" href="#topo"><span data-i18n="footer.top">Voltar ao topo</span><svg class="icon icon-sm" aria-hidden="true"><use href="#i-arrow-right" /></svg></a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Interactive Ctrl+K Command Palette -->
+  <div class="cmd-backdrop" data-cmd-modal hidden>
+    <div class="cmd-dialog" role="dialog" aria-modal="true" aria-label="Paleta de comandos">
+      <div class="cmd-input-row">
+        <svg class="icon icon-sm muted" aria-hidden="true"><use href="#i-search" /></svg>
+        <input type="text" data-cmd-input placeholder="Ir para uma seção ou trocar tela do preview…" autocomplete="off" />
+        <span class="kbd">ESC</span>
+      </div>
+      <ul class="cmd-list" data-cmd-list></ul>
+    </div>
+  </div>
+
+  <script src="assets/icons.js"></script>
+  <script src="assets/main.js"></script>
+</body>
+</html>
