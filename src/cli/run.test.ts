@@ -26,6 +26,7 @@ import { exportCmd } from "./export.ts";
 import { fetchProfile } from "./fetch-profile.ts";
 import { linkedinCmd } from "./linkedin.ts";
 import { dashboardCmd } from "../server/index.ts";
+import { serveMcp } from "../mcp-server/server.ts";
 import { closeDb } from "../db/index.ts";
 import { closeMcp } from "../mcp/linkedin.ts";
 import { cliSpies } from "../test/doubles.ts";
@@ -56,6 +57,7 @@ vi.mock("./fetch-profile.ts", () => ({ fetchProfile: vi.fn() }));
 vi.mock("./linkedin.ts", () => ({ linkedinCmd: vi.fn() }));
 vi.mock("./doctor.ts", () => ({ doctor: () => ({ healthy: true }) }));
 vi.mock("../server/index.ts", () => ({ dashboardCmd: vi.fn() }));
+vi.mock("../mcp-server/server.ts", () => ({ serveMcp: vi.fn() }));
 vi.mock("../db/index.ts", () => ({ closeDb: vi.fn() }));
 vi.mock("../mcp/linkedin.ts", () => ({ closeMcp: vi.fn() }));
 let output: ReturnType<typeof cliSpies>;
@@ -149,6 +151,12 @@ test.each(["serve", "backend", "dashboard"])(
     expect(closeDb).not.toHaveBeenCalled();
   },
 );
+test("mcp keeps serving and prints nothing to the protocol stream", async () => {
+  await runCli(["mcp"]);
+  expect(serveMcp).toHaveBeenCalledOnce();
+  expect(output.log).not.toHaveBeenCalled();
+  expect(closeDb).not.toHaveBeenCalled();
+});
 test("initialization, diagnostics, import and profile dispatch pass their intended arguments", async () => {
   await runCli(["init"]);
   expect(initCmd).toHaveBeenCalledOnce();

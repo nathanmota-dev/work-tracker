@@ -13,7 +13,7 @@ e são usadas pela API (quadro e Apply), pela CLI e, por meio dela, pelos agente
 | --- | --- |
 | `id` | ID local da candidatura. Nunca é reutilizado nem recriado por uma migração. |
 | `job_id` | ID **local** da vaga (`jobs.id`). O ID externo do LinkedIn fica em `jobs.linkedin_job_id`; a CLI aceita `--job-id` (local) ou `--linkedin-job-id` (externo) e recusa combinações divergentes. |
-| `origin` | `preparation` (gerada pelo Apply), `manual` (registrada no quadro), `agent` (CLI/skills) ou `unknown` (legado sem origem determinável). |
+| `origin` | `preparation` (gerada pelo Apply), `manual` (registrada no quadro), `agent` (CLI/skills e [servidor MCP](mcp-server.md)) ou `unknown` (legado sem origem determinável). |
 | `attempt` | Número da tentativa para a vaga; único por `(job_id, attempt)`. |
 | `previous_application_id` | Tentativa anterior quando houve nova candidatura explícita. |
 | `idempotency_key` | Chave opcional; repetir a requisição com a mesma chave devolve o registro criado. |
