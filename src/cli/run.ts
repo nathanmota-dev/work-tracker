@@ -24,6 +24,7 @@ Usage:
   work-tracker doctor                 Diagnose local optional dependencies
   work-tracker linkedin reset             Clear stale LinkedIn MCP browser sessions + locks
   work-tracker serve [--port N]       Start the local backend
+  work-tracker mcp                    Serve the application tools to an external agent over MCP (stdio)
   work-tracker fetch-profile [username]  Fetch a LinkedIn profile
   work-tracker import-journey <FILE.md>   Migrate a legacy JOURNEY.md into the db
   work-tracker profile sources        Print the profile folder's files, import status and conflicts as JSON
@@ -117,6 +118,11 @@ const commands: Record<string, Command> = {
   serve: serveCmd,
   backend: serveCmd,
   dashboard: serveCmd,
+  mcp: async () => {
+    const { serveMcp } = await import("../mcp-server/server.ts");
+    await serveMcp();
+    return true;
+  },
   init: () => initCmd(),
   setup: (_positionals, flags) => setupCmd(flags),
   "import-journey": async ([file]) => {

@@ -157,7 +157,8 @@ O servidor anuncia endereço, porta e token em JSON. `Ctrl+C` encerra suas conex
 A CLI possui `--help`, `fetch-profile`, `recruiter`, `job`, `metric`, `score`,
 `interview`, `application`, `answer`, `activity`, `outreach`, `match`,
 `detect-portal`, `export` e importação **explícita** de um arquivo `import-journey`.
-`dashboard` é um alias legado de `serve`, sem servir a UI antiga.
+`dashboard` é um alias legado de `serve`, sem servir a UI antiga. `mcp` expõe as
+candidaturas a um agente externo ([Servidor MCP](mcp-server.md)).
 
 Sem override, os dados do app ficam em `~/.work-tracker`; a sessão do LinkedIn MCP
 fica no perfil padrão do próprio servidor (`~/.linkedin-mcp/profile`):
