@@ -55,6 +55,7 @@ let stored: unknown
 let research: Record<string, unknown>
 const refreshResearch = vi.fn()
 beforeEach(() => {
+  localStorage.clear()
   apps = applications
   stored = packs
   research = { "company-research?company=Acme": { found: true, fresh: true, age_days: 3 } }
@@ -93,6 +94,7 @@ describe("InterviewPrepPage", () => {
       undefined,
       undefined,
     )
+    expect(localStorage.getItem("work-tracker-provider")).toBe("beta")
     // Running closes the form; the progress shows on the page.
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
   })

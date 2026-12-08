@@ -7,8 +7,7 @@ import { FormDialog, useSubmit } from "@/components/form-dialog"
 import { AgentModelFields } from "@/components/agent-model-fields"
 import { TagField, parseTags, serializeTags } from "@/components/tag-field"
 import { Field, controlClass } from "@/components/workspace-ui"
-import { useApi } from "@/lib/api"
-import type { Providers } from "@/lib/agent"
+import { useDefaultAgent } from "@/lib/default-agent"
 import { languageLabels, roleLabels, roleOrder, stackSuggestions, variantAction, type ResumeVariant, type VariantLanguage, type VariantRole } from "@/lib/variants"
 
 export type VariantFormMode = "generate" | "edit" | "import"
@@ -20,18 +19,15 @@ const copy: Record<VariantFormMode, { title: string; description: string; submit
 
 /** Create, edit or import a saved resume. */
 export function ResumeVariantForm({ mode, variant, onClose }: { mode: VariantFormMode; variant?: ResumeVariant; onClose: () => void }) {
-  const providers = useApi<Providers>("acp/providers")
+  const { api: providers, selectedProvider: provider, effectiveModel: model, setProvider, setModel, remember } = useDefaultAgent()
   const [name, setName] = useState(variant?.name ?? "")
   const [role, setRole] = useState<VariantRole>(variant?.role ?? "backend")
   const [stacks, setStacks] = useState(serializeTags(variant?.stacks ?? []))
   const [focus, setFocus] = useState("")
   const [language, setLanguage] = useState<VariantLanguage>("auto")
-  const [providerId, setProviderId] = useState("")
-  const [model, setModel] = useState("")
   const [path, setPath] = useState("")
   const { busy, error, submit } = useSubmit()
   const list = providers.data?.providers ?? []
-  const provider = list.find(p => p.id === providerId) ?? list.find(p => p.id === providers.data?.default) ?? list[0]
   const tags = parseTags(stacks)
   const suggested = `${roleLabels[role]} · ${tags.join(", ")}`
   const ready = tags.length > 0 && (mode !== "import" || !!path) && (mode !== "generate" || !!provider)
@@ -43,7 +39,10 @@ export function ResumeVariantForm({ mode, variant, onClose }: { mode: VariantFor
     const profile = { name: name.trim() || suggested, role, stacks: tags }
     if (mode === "edit") await variantAction("update", { id: variant!.id, ...profile })
     else if (mode === "import") await variantAction("import", { ...profile, path })
-    else await variantAction("generate", { ...profile, focus, language, provider: provider?.id, model: provider?.models.includes(model) ? model : undefined })
+    else {
+      await variantAction("generate", { ...profile, focus, language, provider: provider?.id, model: model || undefined })
+      remember()
+    }
     onClose()
   })
   return <FormDialog title={copy[mode].title} description={copy[mode].description} busy={busy} error={error || providers.error} submitLabel={copy[mode].submit} canSubmit={ready} onClose={onClose} onSubmit={() => void save()}>
@@ -55,7 +54,7 @@ export function ResumeVariantForm({ mode, variant, onClose }: { mode: VariantFor
     {mode === "generate" && <>
       <Field label="Focus"><Textarea value={focus} maxLength={1000} disabled={busy} placeholder="Optional: what the agent should emphasize, such as APIs or cloud work." onChange={e => setFocus(e.target.value)} /></Field>
       <Field label="Language"><SelectControl className={controlClass} value={language} disabled={busy} onChange={e => setLanguage(e.target.value as VariantLanguage)}>{(Object.keys(languageLabels) as VariantLanguage[]).map(item => <option key={item} value={item}>{languageLabels[item]}</option>)}</SelectControl></Field>
-      <AgentModelFields providers={list} provider={provider} model={provider?.models.includes(model) ? model : ""} disabled={busy} onProvider={id => { setProviderId(id); setModel("") }} onModel={setModel} />
+      <AgentModelFields providers={list} provider={provider} model={model} disabled={busy} onProvider={setProvider} onModel={setModel} />
     </>}
     {mode === "import" && <div className="flex flex-wrap items-center gap-2">
       <Button type="button" variant="outline" disabled={busy} onClick={() => void choose()}>Choose PDF</Button>

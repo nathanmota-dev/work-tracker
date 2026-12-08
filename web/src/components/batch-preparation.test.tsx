@@ -2,12 +2,14 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, expect, it, vi } from "vitest"
 import { BatchPreparation } from "./batch-preparation"
 import type { Row } from "@/lib/api"
+import { saveAgent } from "@/lib/default-agent"
 vi.mock("@/components/ui/select-control", () => ({ SelectControl: (props: React.ComponentProps<"select">) => <select {...props} /> }))
 const request = vi.fn()
 const created = vi.fn()
 let jobs: Row[]
 let excluded: boolean
 beforeEach(() => {
+  localStorage.clear()
   jobs = Array.from({ length: 5 }, (_, i) => ({ id: i + 1, title: `Role ${i + 1}`, company_name: "Synthetic", link: `https://example.test/${i}`, description: "React" }))
   excluded = false; created.mockReset()
   request.mockReset().mockImplementation(async (path: string, body?: Record<string, unknown>) => {
@@ -88,4 +90,17 @@ it("shows preview failure with retry and closes without creating a batch", async
   await screen.findByText("5 selected · 5 eligible · 0 excluded")
   fireEvent.click(screen.getByRole("button", { name: "Close" }))
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+})
+
+it("starts with the saved agent and saves the one the batch was created with", async () => {
+  saveAgent({ provider: "second", model: "", effort: "" })
+  await review()
+  await waitFor(() => expect(screen.getByLabelText("Batch agent")).toHaveValue("second"))
+  fireEvent.change(screen.getByLabelText("Batch agent"), { target: { value: "fixture" } })
+  fireEvent.change(screen.getByLabelText("Batch model"), { target: { value: "fast" } })
+  expect(localStorage.getItem("work-tracker-provider")).toBe("second")
+  fireEvent.click(screen.getByRole("button", { name: "Create batch (5)" }))
+  await screen.findByText("Batch created with 5 jobs.")
+  expect(localStorage.getItem("work-tracker-provider")).toBe("fixture")
+  expect(localStorage.getItem("work-tracker-model")).toBe("fast")
 })

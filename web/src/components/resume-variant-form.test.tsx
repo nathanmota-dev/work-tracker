@@ -7,6 +7,7 @@ vi.mock("@/components/ui/select-control", () => ({ SelectControl: ({ children, .
 let desktop: ReturnType<typeof desktopWith>
 const onClose = vi.fn()
 beforeEach(() => {
+  localStorage.clear()
   onClose.mockReset()
   desktop = desktopWith({ "acp/providers": { providers: [{ id: "opencode", displayName: "OpenCode", models: ["large"] }, { id: "claude-code", displayName: "Claude Code", models: [] }], default: "opencode" } })
 })
@@ -54,4 +55,15 @@ it("imports a chosen PDF", async () => {
   expect(await screen.findByText("/home/user/resume.pdf")).toBeInTheDocument()
   fireEvent.click(screen.getByRole("button", { name: "Import resume" }))
   await waitFor(() => expect(desktop.request).toHaveBeenCalledWith("resume-variants/import", { name: "Back-End · React", role: "backend", stacks: ["React"], path: "/home/user/resume.pdf" }))
+})
+
+it("starts with the saved agent and saves the one that generates the resume", async () => {
+  localStorage.setItem("work-tracker-provider", "claude-code")
+  render(<ResumeVariantForm mode="generate" onClose={onClose} />)
+  await waitFor(() => expect(screen.getByLabelText("Agent")).toHaveValue("claude-code"))
+  fireEvent.change(screen.getByLabelText("Agent"), { target: { value: "opencode" } })
+  addStack("C#")
+  fireEvent.click(screen.getByRole("button", { name: "Generate resume" }))
+  await waitFor(() => expect(onClose).toHaveBeenCalled())
+  expect(localStorage.getItem("work-tracker-provider")).toBe("opencode")
 })

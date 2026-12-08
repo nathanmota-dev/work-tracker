@@ -40,7 +40,7 @@ export function runParams({ instructions, ...params }: Record<string, string>) {
 
 function AgentPanelForm() {
   const agent = useAgent()
-  const { api, selectedProvider, effectiveModel, effectiveEffort, setProvider, setModel, setEffort } = useDefaultAgent()
+  const { api, selectedProvider, effectiveModel, effectiveEffort, setProvider, setModel, setEffort, remember } = useDefaultAgent()
   const profile = useApi<Row[]>("answers")
   const live = useConnection()
   const draft = agent.draft ?? agent.current ?? { skill: "job-scout", params: {} }
@@ -48,7 +48,9 @@ function AgentPanelForm() {
   const { params, setParams } = usePanelParams(draft, selected.fields)
   return <form className="space-y-4" onSubmit={event => {
     event.preventDefault()
-    if (selectedProvider && live) void runAgent(selectedProvider.id, draft.skill, runParams(params), effectiveModel || undefined, effectiveEffort || undefined)
+    if (!selectedProvider || !live) return
+    remember()
+    void runAgent(selectedProvider.id, draft.skill, runParams(params), effectiveModel || undefined, effectiveEffort || undefined)
   }}>
     <h3 className="font-medium">{selected.name}</h3>
     <p className="text-sm text-muted-foreground">{selected.description}</p>

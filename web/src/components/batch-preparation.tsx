@@ -6,8 +6,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Field, LoadState, controlClass } from "@/components/workspace-ui"
 import { JobForm } from "@/components/job-form"
 import { ResumeSources } from "@/components/resume-sources"
-import { request, useApi, type Row } from "@/lib/api"
-import type { Providers } from "@/lib/agent"
+import { request, type Row } from "@/lib/api"
+import { useDefaultAgent } from "@/lib/default-agent"
 import { batchReviewHref } from "@/lib/batch-review"
 import type { PreparationBatch } from "@/lib/preparation"
 import type { BatchPreview } from "../../../src/preparation/types"
@@ -58,15 +58,12 @@ function useBatchReview(jobs: Row[], onCreated: (batch: PreparationBatch) => voi
 }
 
 function BatchDialog({ jobs, onClose, onCreated }: { jobs: Row[]; onClose: () => void; onCreated: (batch: PreparationBatch) => void }) {
-  const providers = useApi<Providers>("acp/providers")
-  const [provider, setProvider] = useState("")
-  const [model, setModel] = useState("")
+  const { api: providers, selectedProvider: agent, effectiveModel: model, setProvider, setModel, remember } = useDefaultAgent()
   const [extra, setExtra] = useState("")
   const [contexts, setContexts] = useState<Record<number, string>>({})
   const [editing, setEditing] = useState<Row>()
   const [corrected, setCorrected] = useState<Record<number, Row>>({})
-  const review = useBatchReview(jobs, onCreated)
-  const agent = providers.data?.providers.find(item => item.id === (provider || providers.data?.default)) ?? providers.data?.providers[0]
+  const review = useBatchReview(jobs, batch => { remember(); onCreated(batch) })
   return <>
     <Dialog open={!editing} onOpenChange={open => { if (!open && !review.busy) onClose() }}>
       <DialogContent showCloseButton={!review.busy} className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl">
@@ -85,7 +82,7 @@ function BatchDialog({ jobs, onClose, onCreated }: { jobs: Row[]; onClose: () =>
             </li>)}</ul>
           </>}
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Batch agent"><SelectControl className={controlClass} value={agent?.id ?? ""} onChange={e => { setProvider(e.target.value); setModel("") }}>
+            <Field label="Batch agent"><SelectControl className={controlClass} value={agent?.id ?? ""} onChange={e => setProvider(e.target.value)}>
               {providers.data?.providers.map(item => <option key={item.id} value={item.id}>{item.displayName}</option>)}
             </SelectControl></Field>
             <Field label="Batch model"><SelectControl className={controlClass} value={model} onChange={e => setModel(e.target.value)}>
@@ -98,7 +95,7 @@ function BatchDialog({ jobs, onClose, onCreated }: { jobs: Row[]; onClose: () =>
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={onClose}>Cancel</Button>
             <Button variant="outline" onClick={review.refresh}>Refresh eligibility</Button>
-            <Button disabled={!review.preview?.eligible || !agent || !!model && !agent.models.includes(model)} onClick={() => void review.create({ provider: agent!.id, model, extra }, contexts)}>
+            <Button disabled={!review.preview?.eligible || !agent} onClick={() => void review.create({ provider: agent!.id, model, extra }, contexts)}>
               {review.busy ? "Creating…" : `Create batch (${review.preview?.eligible ?? 0})`}
             </Button>
           </div>

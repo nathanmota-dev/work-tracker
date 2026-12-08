@@ -14,7 +14,7 @@ export const PREP_SKILL = "interview-prep"
 export const PREP_STAGES = ["Recruiter screen", "Technical interview", "Take-home or case", "Final round", "Offer discussion"]
 type Draft = Record<"stage" | "date" | "format" | "interviewers" | "extra", string>
 export type PrepStart = { applicationId?: string; stage?: string }
-export type AgentChoice = AgentSelection & { providers: Providers["providers"]; loading: boolean; error: string; retry: () => void }
+export type AgentChoice = AgentSelection & { providers: Providers["providers"]; loading: boolean; error: string; retry: () => void; remember: () => void }
 
 export const applicationLabel = (row: Row) => `${text(row.company_name)} — ${text(row.job_title)}`
 
@@ -34,6 +34,7 @@ export function InterviewPrepForm({ applications, start, choice, live, onClose }
   function submit() {
     if (!selected || !choice.selectedProvider || !live) return
     const { extra, ...details } = draft
+    choice.remember()
     void runAgent(choice.selectedProvider.id, PREP_SKILL,
       { applicationId: String(selected.id), ...details, ...(extra.trim() ? { extra } : {}) },
       choice.effectiveModel || undefined, choice.effectiveEffort || undefined)

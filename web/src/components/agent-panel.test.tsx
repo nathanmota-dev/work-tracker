@@ -65,6 +65,14 @@ it("sends the saved effort when the selected agent supports it", async () => {
   await waitFor(() => expect(screen.getByRole("button", { name: "Run agent" })).toBeEnabled())
   fireEvent.click(screen.getByRole("button", { name: "Run agent" }))
   await waitFor(() => expect(request).toHaveBeenCalledWith("acp/run", { provider: "claude-code", effort: "high", skill: "job-scout", params: { query: "Backend" } }))
+  act(() => publish({ type: "acp-status", status: "done" }))
+  // The agent changed for one run becomes the default of the next ones.
+  fireEvent.keyDown(screen.getByRole("slider", { name: "Effort" }), { key: "ArrowLeft" })
+  expect(localStorage.getItem("work-tracker-effort")).toBe("high")
+  act(() => prepareSkill("job-scout", { query: "Backend" }))
+  fireEvent.click(screen.getByRole("button", { name: "Run agent" }))
+  await waitFor(() => expect(localStorage.getItem("work-tracker-effort")).toBe("low"))
+  expect(localStorage.getItem("work-tracker-provider")).toBe("claude-code")
   localStorage.clear()
 })
 

@@ -7,6 +7,7 @@ import { LoadState, Panel, controlClass } from "@/components/workspace-ui"
 import { AgentLogo, agentInfo } from "@/components/agent-logos"
 import { agentBadges, type AgentState } from "@/components/agent-status"
 import { useApi } from "@/lib/api"
+import { saveAgent, useAgentDraft } from "@/lib/default-agent"
 import { cn } from "@/lib/utils"
 import { diagnosticBlocks, useIntegrations, type Target } from "@/lib/integrations"
 import type { Provider, Providers } from "@/lib/agent"
@@ -14,15 +15,7 @@ import type { Provider, Providers } from "@/lib/agent"
 /** The agent, model and effort new runs use on this device; Apply and every skill read them. */
 export function useAgentPreferences() {
   const api = useApi<Providers>("acp/providers")
-  const [provider, setProvider] = useState(
-    localStorage.getItem("work-tracker-provider") ?? "",
-  )
-  const [model, setModel] = useState(
-    localStorage.getItem("work-tracker-model") ?? "",
-  )
-  const [effort, setEffort] = useState(
-    localStorage.getItem("work-tracker-effort") ?? "",
-  )
+  const { provider, setProvider, model, setModel, effort, setEffort } = useAgentDraft()
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState("")
   return { api, provider, setProvider, model, setModel, effort, setEffort, saved, setSaved, error, setError }
@@ -88,7 +81,7 @@ export function AgentPreferences({ preferences }: { preferences: ReturnType<type
   return (
     <Panel title="Agent preferences">
       <p className="mb-6 text-sm text-muted-foreground">
-        Default agent, model and effort for new runs on this device. You can still change them on each run.
+        Default agent, model and effort for new runs on this device. Changing them when you start a run updates this default.
       </p>
       <LoadState {...api} retry={api.refresh} />
       {api.data && (
@@ -99,9 +92,7 @@ export function AgentPreferences({ preferences }: { preferences: ReturnType<type
             setSaved(false)
             if ((provider && !selected) || (model && !selected?.models.includes(model)) || (effort && !selected?.efforts?.includes(effort))) { setError("Choose an available agent, model and effort before saving preferences."); return }
             setError("")
-            localStorage.setItem("work-tracker-provider", provider)
-            localStorage.setItem("work-tracker-model", model)
-            localStorage.setItem("work-tracker-effort", effort)
+            saveAgent({ provider, model, effort })
             setSaved(true)
           }}
         >
@@ -110,7 +101,7 @@ export function AgentPreferences({ preferences }: { preferences: ReturnType<type
               {api.data.providers.map((p) => (
                 <AgentChoice key={p.id} provider={p} selected={p.id === current} isDefault={p.id === api.data?.default}
                   state={stateOf(p.id)}
-                  onSelect={() => { setProvider(p.id); setModel(""); setEffort(""); setSaved(false) }} />
+                  onSelect={() => { setProvider(p.id); setSaved(false) }} />
               ))}
             </div>
           </Section>

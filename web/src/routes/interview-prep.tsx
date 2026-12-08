@@ -9,22 +9,16 @@ import { CardGrid, CountLine } from "@/components/entity-card"
 import { InterviewPrepForm, PREP_SKILL, applicationLabel, type AgentChoice, type PrepStart } from "@/components/interview-prep-form"
 import { PackCard, PackSheet, type PrepPack } from "@/components/interview-prep-packs"
 import { Empty, LoadState, Page, Panel, Status } from "@/components/workspace-ui"
-import { supportedEffort, useAgent, type Providers } from "@/lib/agent"
+import { useAgent } from "@/lib/agent"
 import { text, useApi, useConnection, type Row } from "@/lib/api"
+import { useDefaultAgent } from "@/lib/default-agent"
 import { useWorkspaceState } from "@/lib/workspace-state"
 
 function useAgentChoice(): AgentChoice {
-  const api = useApi<Providers>("acp/providers")
-  const [choice, setChoice] = useState({ provider: "", model: "", effort: "" })
-  const providers = api.data?.providers ?? []
-  const selectedProvider = providers.find((p) => p.id === choice.provider) ?? providers.find((p) => p.id === api.data?.default) ?? providers[0]
+  const { api, setProvider, setModel, setEffort, ...agent } = useDefaultAgent()
   return {
-    providers, selectedProvider, loading: api.loading, error: api.error, retry: api.refresh,
-    effectiveModel: selectedProvider?.models.includes(choice.model) ? choice.model : "",
-    effectiveEffort: supportedEffort(selectedProvider, choice.effort),
-    onProvider: (provider) => setChoice({ provider, model: "", effort: "" }),
-    onModel: (model) => setChoice((c) => ({ ...c, model })),
-    onEffort: (effort) => setChoice((c) => ({ ...c, effort })),
+    ...agent, providers: api.data?.providers ?? [], loading: api.loading, error: api.error, retry: api.refresh,
+    onProvider: setProvider, onModel: setModel, onEffort: setEffort,
   }
 }
 
