@@ -141,6 +141,7 @@ Then continue at **§3 (Get Details)**.
 
 From the user, establish:
 - **Target companies** (specific names)
+- **Excluded companies** (names, or kinds of company such as consulting firms)
 - **Location** (city, country, or "remote")
 - **Work type** (on-site, hybrid, remote)
 - **Level** (junior/mid/senior/staff — infer from YoE if not stated)
@@ -174,6 +175,14 @@ get_job_details(job_id)
 Extract: requirements, YoE asked, stack match, compensation (if listed), team info, English requirement.
 
 **Keep the posting text for §5b.** Work Tracker computes the Resume match (ATS) score from the saved description, so a role saved without one shows no score. Keep the posting body: the text under "About the job", without LinkedIn's page chrome ("Apply", "Save", Premium offers, "About the company", similar jobs). Copy it as written; never summarize or rewrite it.
+
+**Drop excluded companies here.** When the user excludes companies, check each role's
+employer before saving it:
+- A company name also covers its subsidiaries and spelling variants.
+- For a kind of company (consulting firms, staffing agencies), judge what the employer
+  does from the posting and, when that is unclear, from `get_company_profile`.
+- Never shortlist or save a match. Report how many roles you dropped and for which
+  companies, so the user can correct a wrong call.
 
 ### 4. Assess Fit
 

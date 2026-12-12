@@ -49,6 +49,17 @@ describe("buildSkillPrompt — no extra (byte-identical)", () => {
   });
 });
 
+describe("buildSkillPrompt — excluded companies", () => {
+  test("job-scout names the excluded companies, and a blank list changes nothing", () => {
+    const base = buildSkillPrompt("job-scout", { query: "q" });
+    expect(buildSkillPrompt("job-scout", { query: "q", excludeCompanies: "  " })).toBe(base);
+    const prompt = buildSkillPrompt("job-scout", { query: "q", excludeCompanies: "Acme, Consulting firms", extra: "Junior only" });
+    expect(prompt).toContain("Exclude these companies: Acme, Consulting firms.");
+    expect(prompt).toContain("never shortlist or save a role from an excluded company");
+    expect(prompt.endsWith(`${DELIM}Junior only`)).toBe(true);
+  });
+});
+
 describe("buildSkillPrompt — interview-prep", () => {
   test("names the application and only the details that were given", () => {
     const prompt = buildSkillPrompt("work-tracker-interview-prep", { applicationId: "12", stage: "Final round", date: "2026-12-01", interviewers: "  ", format: "" });

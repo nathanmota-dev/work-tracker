@@ -59,6 +59,18 @@ it("runs the agent in place with the saved criteria and the default agent, and h
   expect(complete).toHaveBeenCalledTimes(1)
 })
 
+it("sends the excluded companies, which are optional, and keeps them for the next search", async () => {
+  localStorage.setItem("work-tracker-skill-inputs-v1:job-scout", JSON.stringify({ query: "Back-End", location: "Remote", extra: "Brazil only" }))
+  render(<AgentJobSearch onResults={vi.fn()} />)
+  await waitFor(() => expect(screen.getByRole("button", { name: "Find jobs with agent" })).toBeEnabled())
+  addTag("Exclude companies", "Acme")
+  fireEvent.focus(screen.getByLabelText("Exclude companies"))
+  fireEvent.click(screen.getByRole("option", { name: "Consulting firms" }))
+  fireEvent.click(screen.getByRole("button", { name: "Find jobs with agent" }))
+  expect(runAgent).toHaveBeenCalledWith("opencode", "job-scout", expect.objectContaining({ excludeCompanies: "Acme, Consulting firms" }), undefined, undefined)
+  expect(readSkillInputs("job-scout").excludeCompanies).toBe("Acme, Consulting firms")
+})
+
 it("restores the last criteria and stays disabled while the agent runs", () => {
   localStorage.setItem("work-tracker-skill-inputs-v1:job-scout", JSON.stringify({ query: "Back-End", location: "São Paulo", extra: "Brazil only" }))
   state.agent = { ...state.agent, running: true }

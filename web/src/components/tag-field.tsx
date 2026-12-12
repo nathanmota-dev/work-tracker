@@ -8,6 +8,8 @@ import { LOCATION_SUGGESTIONS, ROLE_SUGGESTIONS } from "../../../src/answers/cat
 
 export const roleSuggestions = ROLE_SUGGESTIONS
 export const locationSuggestions = LOCATION_SUGGESTIONS
+/** Kinds of company a search can leave out; a company's name is typed. */
+export const excludedCompanySuggestions = ["Consulting firms", "Staffing agencies"] as const
 
 /** Tags are stored as one comma-separated string so existing params and drafts keep working. */
 export function parseTags(value: string) {

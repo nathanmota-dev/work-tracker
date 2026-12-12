@@ -9,7 +9,7 @@ export const skills = [
     id: "job-scout",
     name: "Discover opportunities",
     description: "Find roles and build a shortlist matched to your profile.",
-    fields: ["query", "location"],
+    fields: ["query", "location", "excludeCompanies"],
   },
   {
     id: "deep-scout",

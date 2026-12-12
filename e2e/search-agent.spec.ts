@@ -9,6 +9,7 @@ test('Jobs: finding jobs runs the agent in place, beside its criteria', async ({
   await expect(page.getByRole('tab', { name: 'Find jobs', exact: true })).toHaveAttribute('data-state', 'active')
   await page.getByLabel('Roles').fill('React')
   await page.getByLabel('Location', { exact: true }).fill('Brazil')
+  await page.getByLabel('Exclude companies').fill('Example Consulting')
   await page.getByLabel('Additional context').fill('Junior roles only')
   workspace.setScenario({ agent: 'hold' })
   await page.getByRole('button', { name: 'Find jobs with agent' }).click()
@@ -19,6 +20,7 @@ test('Jobs: finding jobs runs the agent in place, beside its criteria', async ({
   await expect(page.getByRole('button', { name: 'Agent is running…' })).toBeDisabled()
   expect(workspace.calls('prompt')[0]?.text).toContain('React')
   expect(workspace.calls('prompt')[0]?.text).toContain('Junior roles only')
+  expect(workspace.calls('prompt')[0]?.text).toContain('Exclude these companies: Example Consulting.')
   expect(workspace.calls('prompt')[0]?.text).toContain('Save discovered jobs for triage')
   await panel(page, 'Agent workspace').getByRole('button', { name: 'Cancel', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Find jobs with agent' })).toBeEnabled()
@@ -36,6 +38,7 @@ test('Jobs: finding jobs runs the agent in place, beside its criteria', async ({
   await workspace.visit('/jobs?discover=true', 'Discover opportunities')
   await expect(workspace.page.getByRole('button', { name: 'Remove React' })).toBeVisible()
   await expect(workspace.page.getByRole('button', { name: 'Remove Brazil' })).toBeVisible()
+  await expect(workspace.page.getByRole('button', { name: 'Remove Example Consulting' })).toBeVisible()
   await expect(workspace.page.getByLabel('Additional context')).toHaveValue('Junior roles only')
   // The direct LinkedIn search keeps its own, separate criteria.
   await workspace.page.getByRole('tab', { name: 'Search LinkedIn', exact: true }).click()

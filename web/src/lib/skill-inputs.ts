@@ -2,13 +2,13 @@ import { useCallback, useSyncExternalStore } from "react"
 import { publish, request, useApi, type Row } from "./api"
 
 /** Inputs a skill keeps between runs; job IDs and URLs come from the screen that opens it. */
-export const persistedSkillFields = ["query", "location", "company", "username", "extra", "workType", "maxPages"] as const
+export const persistedSkillFields = ["query", "location", "company", "username", "excludeCompanies", "extra", "workType", "maxPages"] as const
 export type SkillInputField = (typeof persistedSkillFields)[number]
 export type SkillInputs = Partial<Record<SkillInputField, string>>
 
 /** What each skill keeps; skills about one record (a job, an application) take everything from the screen that opens them. */
 const SAVED_FIELDS: Partial<Record<string, readonly SkillInputField[]>> = {
-  "job-scout": ["query", "location", "extra"],
+  "job-scout": ["query", "location", "excludeCompanies", "extra"],
   "recruiter-outreach": ["company", "location", "extra"],
   "profile-optimizer": ["username", "extra"],
   "outreach-tracker": ["extra"],

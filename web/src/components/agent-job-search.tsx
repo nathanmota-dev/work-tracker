@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { Field, controlClass } from "@/components/workspace-ui"
 import { IntegrationNotice } from "@/components/integration-notice"
-import { TagField, locationSuggestions, roleSuggestions } from "@/components/tag-field"
+import { TagField, excludedCompanySuggestions, locationSuggestions, roleSuggestions } from "@/components/tag-field"
 import { SearchOutcomes } from "@/components/job-discovery"
 import { dismissAgentCompletion, runAgent, useAgent } from "@/lib/agent"
 import { useConnection } from "@/lib/api"
@@ -39,7 +39,7 @@ export function AgentJobSearch({ onResults, focus }: { onResults: (ids: number[]
   const live = useConnection()
   const defaults = useDefaultAgent()
   const { selectedProvider, effectiveModel, effectiveEffort } = defaults
-  // Every criterion is needed before the agent can start.
+  // Every criterion except the excluded companies is needed before the agent can start.
   const filled = !!role.trim() && !!inputs.location?.trim() && !!inputs.extra?.trim()
   const canRun = !!selectedProvider && live && !agent.running && filled
   return <DiscoverLayout title="Find jobs with your agent" output={<AgentExecution fill skills={["job-scout"]} />}>
@@ -47,7 +47,8 @@ export function AgentJobSearch({ onResults, focus }: { onResults: (ids: number[]
         event.preventDefault()
         if (!canRun || !selectedProvider) return
         setOutcomes([])
-        void runAgent(selectedProvider.id, "job-scout", runParams({ query: role, ...(inputs.location && { location: inputs.location }), ...(inputs.extra && { extra: inputs.extra }),
+        void runAgent(selectedProvider.id, "job-scout", runParams({ query: role, ...(inputs.location && { location: inputs.location }),
+          ...(inputs.excludeCompanies?.trim() && { excludeCompanies: inputs.excludeCompanies }), ...(inputs.extra && { extra: inputs.extra }),
           instructions: "Save discovered jobs for triage and report saved, already saved, or failed for each item." }), effectiveModel || undefined, effectiveEffort || undefined)
       }}>
         <p className="text-sm text-muted-foreground">Your agent searches LinkedIn for roles that match your profile, checks their fit and saves them to Jobs. Your criteria are kept for the next search.</p>
@@ -55,8 +56,10 @@ export function AgentJobSearch({ onResults, focus }: { onResults: (ids: number[]
           onChange={value => setInputs({ query: value })} />
         <TagField label="Location" required placeholder="City, country or Remote" suggestions={locationSuggestions} value={inputs.location ?? ""} disabled={agent.running}
           onChange={value => setInputs({ location: value })} />
+        <TagField label="Exclude companies" placeholder="Company name or type, optional" suggestions={excludedCompanySuggestions} value={inputs.excludeCompanies ?? ""} disabled={agent.running}
+          onChange={value => setInputs({ excludeCompanies: value })} />
         <Field label="Additional context">
-          <Textarea required className={`${controlClass} h-40 resize-y py-2`} placeholder="Seniority, languages, stack, companies to avoid…" disabled={agent.running}
+          <Textarea required className={`${controlClass} h-40 resize-y py-2`} placeholder="Seniority, languages, stack…" disabled={agent.running}
             value={inputs.extra ?? ""} onChange={event => setInputs({ extra: event.target.value })} />
         </Field>
         <Button className="w-full" disabled={!canRun}><Sparkles /> {agent.running ? "Agent is running…" : "Find jobs with agent"}</Button>

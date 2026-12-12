@@ -26,7 +26,7 @@ function baseSkillPrompt(skill: string, params: Record<string, string>): string 
     case "job-scout":
       return `Use the work-tracker-job-scout skill. Search LinkedIn for "${params.query ?? "software engineer"}"${
         params.location ? ` in ${params.location}` : ""
-      }. Produce a prioritized shortlist with fit assessment and save each role with the \`work-tracker job save\` CLI.`;
+      }. Produce a prioritized shortlist with fit assessment and save each role with the \`work-tracker job save\` CLI.${excludedCompanies(params)}`;
     case "recruiter-outreach":
       return `Use the work-tracker-recruiter-outreach skill. Find technical recruiters at ${
         params.company ?? "the target companies"
@@ -60,6 +60,13 @@ function baseSkillPrompt(skill: string, params: Record<string, string>): string 
     default:
       return params.prompt ?? skill;
   }
+}
+
+/** Companies the user never wants saved; an entry can also name a kind of company, such as consulting firms. */
+function excludedCompanies(params: Record<string, string>): string {
+  const excluded = params.excludeCompanies?.trim();
+  if (!excluded) return "";
+  return ` Exclude these companies: ${excluded}. Each entry is a company name, including its subsidiaries and spelling variants, or a kind of company, such as consulting firms. Check the employer of every role before saving, and never shortlist or save a role from an excluded company.`;
 }
 
 function interviewPrepPrompt(params: Record<string, string>): string {

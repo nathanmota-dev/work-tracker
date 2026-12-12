@@ -6,7 +6,7 @@ import { Play, Square } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Field, controlClass } from "@/components/workspace-ui"
-import { TagField, roleSuggestions, locationSuggestions } from "@/components/tag-field"
+import { TagField, roleSuggestions, locationSuggestions, excludedCompanySuggestions } from "@/components/tag-field"
 import {
   cancelAgent,
   clearAgent,
@@ -14,13 +14,14 @@ import {
   type useAgent,
 } from "@/lib/agent"
 
-const tagSuggestions: Record<string, readonly string[]> = { query: roleSuggestions, location: locationSuggestions }
+const tagSuggestions: Record<string, readonly string[]> = { query: roleSuggestions, location: locationSuggestions, excludeCompanies: excludedCompanySuggestions }
 const labels: Record<string, string> = {
   query: "Role, keywords or job URL",
   location: "Location",
   jobIds: "Saved job IDs",
   username: "LinkedIn username",
   company: "Target company",
+  excludeCompanies: "Exclude companies",
   url: "Application URL",
 }
 export type AgentSelection = {
