@@ -64,7 +64,7 @@ function ConnectionPanel() {
         changes.
       </p>
       <p className="mt-4 text-xs text-muted-foreground">
-        LinkedIn, Chrome MCP and provider credentials use your existing
+        LinkedIn, browser automation and provider credentials use your existing
         backend configuration.
       </p>
     </Panel>

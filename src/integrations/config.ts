@@ -3,7 +3,7 @@ import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "nod
 import { ensureHome, paths, type WorkTrackerConfig } from "../paths.ts";
 import { getProvider } from "../acp/providers.ts";
 
-export const targets = ["acp/opencode", "acp/claude-code", "mcp/chrome", "mcp/linkedin"] as const;
+export const targets = ["acp/opencode", "acp/claude-code", "browser/agent-browser", "mcp/linkedin"] as const;
 export type Target = typeof targets[number];
 export type Command = { command: string; args: string[]; env: Record<string, string> };
 export class IntegrationError extends Error {
@@ -23,15 +23,16 @@ export function configSnapshot() {
   return { config, revision: createHash("sha256").update(text).digest("hex") };
 }
 export function configuredCommand(target: Target, config = configSnapshot().config): Command {
-  const [kind, id] = target.split("/") as ["acp" | "mcp", string];
+  const [kind, id] = target.split("/") as ["acp" | "browser" | "mcp", string];
   const custom = (config[kind] as Record<string, Command> | undefined)?.[id];
   if (custom) return { command: custom.command, args: custom.args ?? [], env: custom.env ?? {} };
   if (kind === "acp") {
     const defaults = getProvider(id).command(paths.workspace);
     return { command: defaults.cmd[0]!, args: defaults.cmd.slice(1), env: {} };
   }
-  const legacy = id === "linkedin" ? config.linkedinMcpCommand : undefined;
-  return { command: legacy?.[0] ?? (id === "linkedin" ? "mcp-server-linkedin" : "chrome-devtools-mcp"), args: legacy?.slice(1) ?? [], env: {} };
+  if (kind === "browser") return { command: "agent-browser", args: [], env: {} };
+  const legacy = config.linkedinMcpCommand;
+  return { command: legacy?.[0] ?? "mcp-server-linkedin", args: legacy?.slice(1) ?? [], env: {} };
 }
 /** Identifies one target's effective command, so a diagnostic stays valid until that command changes. */
 export function commandFingerprint(target: Target, config = configSnapshot().config): string {
@@ -60,7 +61,7 @@ export function validateCommand(raw: unknown, target: Target, previous: Command)
     if (/^\[stored argument /.test(arg)) throw new IntegrationError("Keep stored argument placeholders in their original positions, or replace them.");
     return arg;
   });
-  if (target === "mcp/chrome" && args.some(arg => /^(--user-data-dir|--userDataDir)(=|$)/.test(arg))) throw new IntegrationError("Remove Chrome profile flags; Work Tracker manages its browser profile.");
+  if (target === "browser/agent-browser" && args.some(arg => /^(--profile|--user-data-dir|--userDataDir)(=|$)/.test(arg))) throw new IntegrationError("Remove Chrome profile flags; Work Tracker manages its browser profile.");
   const env = Object.fromEntries(Object.entries(object(body.env)).map(([key, value]) => {
     if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key) || !validText(value)) throw new IntegrationError("Environment keys must be variable names and values must be strings without null characters.");
     if (value === storedValue && previous.env[key] === undefined) throw new IntegrationError("Enter a value for the new environment variable.");
@@ -78,7 +79,7 @@ export function saveIntegration(raw: unknown) {
   const snapshot = configSnapshot();
   if (body.revision !== snapshot.revision) throw new IntegrationError("Settings changed. Reload before saving your edits.", 409);
   const command = validateCommand(body, target, configuredCommand(target, snapshot.config));
-  const [kind, id] = target.split("/") as ["acp" | "mcp", string];
+  const [kind, id] = target.split("/") as ["acp" | "browser" | "mcp", string];
   const config = { ...snapshot.config, [kind]: { ...snapshot.config[kind], [id]: command } };
   ensureHome();
   const temporary = `${paths.config}.${randomUUID()}.tmp`;

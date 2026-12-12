@@ -5,11 +5,11 @@ Use this mode only when Work Tracker provides a fill manifest. It identifies
 evidence in `contextPath` and `resultPath`.
 
 Use exactly that PDF. Do not compile a resume, tailor another one, or create a new
-application. Load answers with `work-tracker answer list`. Inspect the Chrome MCP
-schemas, navigate to the manifest's `url`, use `work-tracker detect-portal` on it and
-`work-tracker match`, fill the matched answers as described in the main skill,
-and then draft the remaining questions as described below. Do not click a final
-application Submit button.
+application. Load answers with `work-tracker answer list`. Use the `agent-browser` CLI
+(already connected to Work Tracker's Chrome window) to navigate to the manifest's `url`
+if not already open, run `work-tracker detect-portal` on it and `work-tracker match`,
+fill the matched answers as described in the main skill, and then draft the remaining
+questions as described below. Do not click a final application Submit button.
 
 ## The form to fill
 
@@ -22,7 +22,7 @@ applies to them. Do not call LinkedIn tools to look for another link.
 If the `url` page does not hold an application form (it was taken down, asks
 for something other than an application, or redirects to a LinkedIn page), stop
 without writing `resultPath` and say what the page shows, so the candidate can
-paste the right link in Fill portal. If the Chrome MCP tools are not available
+paste the right link in Fill portal. If `agent-browser` is not available
 in this session, stop and say so in one line instead of looking for another
 way to fill.
 
@@ -86,19 +86,23 @@ List a drafted field only in `drafted`, not in `fields` or `unfilled`.
 
 ## Work fast: few browser round trips
 
-Each Chrome MCP call is slow, so plan the whole form before touching it:
+Plan the whole form before touching it so you finish in minimal shell turns:
 
-1. Run `work-tracker answer list` once, then one `take_snapshot` of the form. Scroll
-   with `evaluate_script` only if fields are missing; do not re-snapshot per field.
-2. Run `work-tracker match --labels '[...]'` once with **every** visible label,
-   including Portuguese ones (accents are handled).
+1. Run `work-tracker answer list` and `agent-browser get url` (Work Tracker already
+   opened the portal URL; call `agent-browser open "<url>"` only if the tab is on a
+   different page), then take one `agent-browser snapshot -i` of the form. Scroll
+   with `agent-browser scroll down` only if fields are missing; do not re-snapshot per field.
+2. Run `work-tracker detect-portal --url "<url>"` and `work-tracker match --labels '[...]'`
+   once with **every** visible label, including Portuguese ones (accents are handled).
    Then read `contextPath` once and write every draft before typing.
-3. Fill all text, textarea (drafts included), date and native select fields with one `fill_form` call
-   (uid + value pairs). Do not call `fill` field by field. Open a combobox or
-   custom dropdown only for fields that need it, one click for the dropdown and one
-   for the option.
-4. Upload the PDF with `upload_file`, then take one `take_snapshot` at the end to
-   verify every value and the attached filename. Take at most one screenshot.
+3. Fill all text, textarea (drafts included), date, native `<select>` and PDF upload
+   fields in **one** `agent-browser batch --json --omit-command` call via JSON on stdin
+   (e.g. `[["fill","@e1","..."],["select","@e4","..."],["upload","@e7","/path/resume.pdf"]]`).
+   Do not call `fill` field by field. Open a custom combobox or `react-select` dropdown
+   only for fields that need it: `click` to open, `snapshot -i` to see options, `click`
+   the option.
+4. Take one `agent-browser snapshot -i` at the end to verify every value and the
+   attached PDF filename. Take at most one screenshot if needed.
 5. Use `job.title` from the manifest for "desired role" style fields
    (`desired_role`, "Cargo pretendido") when no saved answer exists, and say so in
    the result. Leave photo fields empty.

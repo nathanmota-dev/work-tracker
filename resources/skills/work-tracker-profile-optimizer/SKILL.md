@@ -8,19 +8,19 @@ description: >-
   increase inbound recruiter messages. Part of the Work Tracker job search toolkit.
 ---
 
-Use the private Work Tracker workspace and `$WORK_TRACKER_HOME` for data. Read only the bundled `work-tracker-*` skills. Use the `linkedin` and `chrome` MCP servers passed to this session; inspect their advertised tool schemas before calling them. Chrome DevTools uses `navigate_page`, `wait_for`, `take_snapshot`, `click`, `fill`, `fill_form`, `upload_file`, and `handle_dialog`; make dependent calls sequentially and refresh snapshot uids after page changes.
+Use the private Work Tracker workspace and `$WORK_TRACKER_HOME` for data. Read only the bundled `work-tracker-*` skills. Use the `linkedin` MCP server passed to this session (inspect its advertised tool schemas before calling it) and the `agent-browser` CLI for browser automation. `agent-browser` connects automatically to Work Tracker's managed Chrome browser; use `open`, `wait`, `snapshot -i`, `batch --json --omit-command`, `fill`, `select`, `click`, `upload`, `press`, `dialog accept`, and `screenshot`, and refresh `@eN` refs after page changes.
 
 
 # LinkedIn Profile Optimizer
 
 Audit a LinkedIn profile against real recruiter-search signals and fix the
-gaps via Chrome MCP browser automation.
+gaps via `agent-browser` browser automation.
 
 ## Prerequisites
 
 - **LinkedIn MCP** — for pulling the full profile and analytics. Reuses the MCP server's persistent session (the standard profile is `~/.linkedin-mcp/profile`). If it reports login in progress, login has not succeeded yet: complete it in that window, then retry the same tool. Work Tracker keeps the session alive if the turn ends waiting for sign-in; the user can run the skill again to retry. If Google sign-in loops, sign in to LinkedIn in regular Chrome and retry so the MCP can import that LinkedIn session. Signing in to Gmail alone is insufficient.
-- **Chrome MCP** — for making edits. Uses a separate profile from LinkedIn MCP, so it may need its own sign-in. The user can open Settings → Browser sign-in before a run to sign in through regular Chrome; keep that window open for the agent.
-- For multi-step edits, call `navigate_page`, `take_snapshot`, then `click`/`fill` sequentially with fresh uids.
+- **`agent-browser` CLI** — for making edits. Uses a separate profile from LinkedIn MCP, so it may need its own sign-in. The user can open Settings → Browser sign-in before a run to sign in through regular Chrome; keep that window open for the agent.
+- For multi-step edits, call `agent-browser open`, `agent-browser snapshot -i`, then `click`/`fill` sequentially with fresh `@eN` refs.
 
 ## Workflow
 
@@ -45,7 +45,7 @@ Analyze these signals against recruiter-search behavior:
 
 Present ranked pitfalls with specific, actionable fixes.
 
-### 2. Optimize via Chrome MCP (Priority Order)
+### 2. Optimize via `agent-browser` (Priority Order)
 
 #### A. Open to Work (Highest Impact)
 - Path: Profile → "Open to" button → "Finding a new job"
@@ -140,10 +140,10 @@ work-tracker activity log --skill work-tracker-profile-optimizer --summary "Audi
 
 ## Gotchas
 
-1. **Typeahead fields** (Language, Skills): must use ArrowDown + Enter after typing — plain text won't register (use `press_key` after `fill`)
-2. **Multiple "Save" buttons**: use the dialog-scoped one, not global nav — target by the `uid` from the latest `take_snapshot`
-3. **Refs shift on re-render**: after enabling Remote, adding/removing skills, etc. — take a fresh `take_snapshot` (stale `uid`s won't resolve)
-4. **Long option lists bloat snapshots**: year/skill dropdowns are large — prefer acting on the field `uid` directly rather than snapshotting the whole open list
-5. **"Done" button conflicts**: video player has one too — use `press_key` Escape to close post-save modals
-6. **Premium "next action" modals**: appear after saving (suggest connections, ask about skills) — dismiss with Escape or skip
-7. **Edit sequentially**: call navigate_page → wait_for → take_snapshot → click/fill; refresh the snapshot after navigation or DOM changes.
+1. **Typeahead fields** (Language, Skills): must use ArrowDown + Enter after typing — plain text won't register (use `agent-browser press ArrowDown` and `agent-browser press Enter` after `fill`)
+2. **Multiple "Save" buttons**: use the dialog-scoped one, not global nav — target by the `@eN` ref from the latest `agent-browser snapshot -i`
+3. **Refs shift on re-render**: after enabling Remote, adding/removing skills, etc. — take a fresh `agent-browser snapshot -i` (stale `@eN` refs won't resolve)
+4. **Long option lists bloat snapshots**: year/skill dropdowns are large — prefer acting on the field `@eN` directly rather than snapshotting the whole open list
+5. **"Done" button conflicts**: video player has one too — use `agent-browser press Escape` to close post-save modals
+6. **Premium "next action" modals**: appear after saving (suggest connections, ask about skills) — dismiss with `agent-browser press Escape` or skip
+7. **Edit sequentially**: call `open` → `wait` → `snapshot -i` → `click`/`fill`; refresh the snapshot after navigation or DOM changes.

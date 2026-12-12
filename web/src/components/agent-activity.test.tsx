@@ -20,3 +20,18 @@ it("makes the sign-in instruction visible while retaining the original output", 
   expect(screen.queryByText("Failed")).not.toBeInTheDocument()
   expect(screen.getByText("Sign-in has not completed. Finish in the browser, then run this skill again to retry.")).toBeVisible()
 })
+it("formats agent-browser CLI commands with readable browser activity labels", () => {
+  const cases: [string, unknown, string][] = [
+    ["bash", { command: "agent-browser --session work-tracker snapshot -i" }, "Inspect browser page"],
+    ["bash", { cmd: "/wt/bin/agent-browser --headed batch --json --omit-command" }, "Fill browser form"],
+    ["agent-browser open https://example.com", undefined, "Open browser page"],
+    ["bash", "agent-browser upload @e3 /wt/resume.pdf", "Upload file"],
+    ["bash", "agent-browser unknown-subcommand", "Browser action"],
+    ["bash", "agent-browser --version", "Browser action"],
+  ]
+  for (const [title, input, label] of cases) {
+    const view = render(<AgentActivity message={{ id: label, role: "system", text: "", tool: { title, kind: "execute", status: "completed", input, output: "" } }} />)
+    expect(screen.getByText(label)).toBeInTheDocument()
+    view.unmount()
+  }
+})

@@ -41,7 +41,7 @@ test("rejects malformed requests, unknown paths and concurrent operations", asyn
   expect((await call("/api/integrations/test", { target: "acp/opencode", model: "a\n" })).status).toBe(400);
   let finish!: (value: unknown) => void;
   fake.probe.mockImplementation(() => new Promise(resolve => { finish = resolve; }));
-  const first = call("/api/integrations/test", { target: "mcp/chrome" });
+  const first = call("/api/integrations/test", { target: "browser/agent-browser" });
   await vi.waitFor(() => expect(integrationTesting()).toBe(true));
   expect((await call("/api/integrations", {})).status).toBe(409);
   finish([]); await first; expect(integrationTesting()).toBe(false);
@@ -54,11 +54,11 @@ test("I/O failures do not echo secrets or report successful saves", async () => 
 test("simultaneous requests and an execution starting during body parsing cannot race the diagnostic", async () => {
   let finish!: (value: unknown) => void;
   fake.probe.mockImplementation(() => new Promise(resolve => { finish = resolve; }));
-  const first = call("/api/integrations/test", { target: "mcp/chrome" });
+  const first = call("/api/integrations/test", { target: "browser/agent-browser" });
   const second = call("/api/integrations/test", { target: "mcp/linkedin" });
   expect((await second).status).toBe(409);
   finish([]); await first;
-  const request = new Request("http://fixture/api/integrations/test", { method: "POST", body: JSON.stringify({ target: "mcp/chrome" }) });
+  const request = new Request("http://fixture/api/integrations/test", { method: "POST", body: JSON.stringify({ target: "browser/agent-browser" }) });
   expect((await handleIntegrations("/api/integrations/test", request, () => true, broadcast)).status).toBe(409);
 });
 test("malformed JSON returns a validation error without changing configuration", async () => {

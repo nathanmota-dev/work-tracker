@@ -1,8 +1,11 @@
-import { mkdirSync, readFileSync, rmSync } from "node:fs";
-import { join } from "node:path";
-import { spawnOwned, stopOwned } from "../acp/process.ts";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { capture, spawnOwned, stopOwned } from "../acp/process.ts";
+import { executableExists } from "../cli/doctor.ts";
+import { agentEnvironment } from "../cli/skills.ts";
 import { loadConfig, paths } from "../paths.ts";
 import { defaultChrome } from "./install/browser.ts";
+import { BROWSER_COMMAND } from "./install/chrome.ts";
 import type { ChildProcessWithoutNullStreams } from "node:child_process";
 
 let browserUrl: string | undefined;
@@ -18,15 +21,34 @@ export const chromeShutdownMs = 3000;
 /** Only the browser opened by this backend is attached to automatically. */
 export function chromeBrowserUrl(): string | undefined { return browserUrl; }
 
+function browserConfig() { return loadConfig().browser?.["agent-browser"]; }
+
 export function hasChromeConnection(args: string[]): boolean {
-  return args.some(arg => /^(--browser-url|--browserUrl|--ws-endpoint|--wsEndpoint|-u|-w)(=|$)/.test(arg)) || chromeAutoConnect(args);
+  return args.some(arg => /^(--cdp|--browser-url|--browserUrl|--ws-endpoint|--wsEndpoint|-u|-w)(=|$)/.test(arg)) || chromeAutoConnect(args);
 }
 export function chromeAutoConnect(args: string[]): boolean {
   return args.some((arg, index) => /^(--autoConnect|--auto-connect)(=true)?$/.test(arg) && args[index + 1] !== "false");
 }
 export function chromeLoginOpening(): boolean { return opening !== undefined; }
 
-/** Start regular Chrome, then let MCP attach without a WebDriver launch. */
+function writeCdpState(url: string, wsUrl: string, pid: number | undefined): void {
+  mkdirSync(dirname(paths.chromeCdp), { recursive: true, mode: 0o700 });
+  writeFileSync(paths.chromeCdp, JSON.stringify({ url, wsUrl, pid }) + "\n", { mode: 0o600 });
+}
+
+function clearCdpState(): void { rmSync(paths.chromeCdp, { force: true }); }
+
+/** Close the managed agent-browser daemon (if running) and clear the CDP handoff file. */
+export async function closeBrowserDaemon(): Promise<void> {
+  clearCdpState();
+  const cfg = browserConfig();
+  const command = cfg?.command ?? BROWSER_COMMAND;
+  const env = { ...agentEnvironment(), ...cfg?.env };
+  if (!executableExists(command, env, paths.workspace)) return;
+  await capture(command, [...(cfg?.args ?? []), "--session", "work-tracker", "close"], 2000, { cwd: paths.workspace, env }).catch(() => null);
+}
+
+/** Start regular Chrome, then let agent-browser attach over CDP without a WebDriver launch. */
 export async function openChromeLogin(): Promise<void> {
   if (opening) return opening;
   if (browserUrl) return;
@@ -35,15 +57,28 @@ export async function openChromeLogin(): Promise<void> {
 }
 
 export async function openChromePortal(url: string): Promise<void> {
-  if (hasChromeConnection(loadConfig().mcp?.chrome?.args ?? [])) return;
+  if (hasChromeConnection(browserConfig()?.args ?? [])) return;
   if (opening) await opening;
   if (browserUrl) return;
   opening = startBrowser(url);
   try { await opening; } finally { opening = undefined; }
 }
 
+function collectChromeArgs(args: string[]): string[] {
+  const result = args.flatMap((arg, index) =>
+    /^--(?:chrome-arg|chromeArg)=/.test(arg) ? [arg.slice(arg.indexOf("=") + 1)]
+      : /^(--chrome-arg|--chromeArg)$/.test(arg) && args[index + 1] ? [args[index + 1]!]
+        : /^--args=/.test(arg) ? arg.slice(7).split(",").filter(Boolean)
+          : arg === "--args" && args[index + 1] ? args[index + 1]!.split(",").filter(Boolean) : [],
+  );
+  const proxyIndex = args.findIndex(arg => /^(--proxy|--proxyServer|--proxy-server)(=|$)/.test(arg));
+  const proxy = proxyIndex < 0 ? undefined : args[proxyIndex]!.split("=").slice(1).join("=") || args[proxyIndex + 1];
+  if (proxy) result.push(`--proxy-server=${proxy}`);
+  return result;
+}
+
 async function startBrowser(initialUrl: string): Promise<void> {
-  const config = loadConfig().mcp?.chrome;
+  const config = browserConfig();
   const args = config?.args ?? [];
   if (hasChromeConnection(args)) throw new Error("Chrome uses an external browser connection. Complete sign-in in that browser.");
   const option = (pattern: RegExp) => {
@@ -53,14 +88,13 @@ async function startBrowser(initialUrl: string): Promise<void> {
   const channel = option(/^--channel(=|$)/);
   const executable = option(/^(--executablePath|--executable-path|-e)(=|$)/) ?? (channel && channel !== "stable" ? `google-chrome-${channel}` : defaultChrome());
   if (!executable || executable.startsWith("--")) throw new Error("Chrome executable path is missing.");
-  const chromeArgs = args.flatMap((arg, index) => /^--(?:chrome-arg|chromeArg)=/.test(arg) ? [arg.slice(arg.indexOf("=") + 1)] : /^(--chrome-arg|--chromeArg)$/.test(arg) && args[index + 1] ? [args[index + 1]!] : []);
-  const proxy = option(/^(--proxyServer|--proxy-server)(=|$)/);
-  if (proxy) chromeArgs.push(`--proxy-server=${proxy}`);
+  const chromeArgs = collectChromeArgs(args);
   if (chromeArgs.some(arg => /^(--user-data-dir|--remote-debugging-port|--remote-debugging-address)(=|$)/.test(arg))) throw new Error("Work Tracker owns the Chrome profile and debugging address.");
   mkdirSync(paths.chromeProfile, { recursive: true, mode: 0o700 });
   const portFile = join(paths.chromeProfile, "DevToolsActivePort");
   // A port from a previous launch must not connect us to an unrelated browser.
   rmSync(portFile, { force: true });
+  clearCdpState();
   const child = spawnOwned(executable, [
     ...chromeArgs,
     `--user-data-dir=${paths.chromeProfile}`,
@@ -75,7 +109,7 @@ async function startBrowser(initialUrl: string): Promise<void> {
   let failure: Error | undefined;
   child.once("error", error => { failure = new Error(`Could not open Chrome: ${error.message}`); });
   child.once("close", () => {
-    if (activeChild === child) { browserUrl = undefined; activeChild = undefined; }
+    if (activeChild === child) { browserUrl = undefined; activeChild = undefined; clearCdpState(); }
     failure ??= new Error("Chrome closed before sign-in could start. Close the Work Tracker Chrome window and try again.");
     stopOwned(child);
   });
@@ -92,6 +126,7 @@ async function startBrowser(initialUrl: string): Promise<void> {
           if (response.ok && version.webSocketDebuggerUrl && new URL(version.webSocketDebuggerUrl).pathname === wsPath && !failure) {
             browserUrl = url;
             activeChild = child;
+            writeCdpState(url, version.webSocketDebuggerUrl, child.pid);
             return;
           }
         }
@@ -100,6 +135,7 @@ async function startBrowser(initialUrl: string): Promise<void> {
     }
     throw new Error("Chrome did not start its browser connection. Close the Work Tracker Chrome window and try again.");
   } catch (error) {
+    clearCdpState();
     stopOwned(child);
     throw error;
   }

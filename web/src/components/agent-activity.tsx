@@ -10,7 +10,38 @@ const toolLabels: Record<string, string> = {
   list_pages: "List browser tabs",
   new_page: "Open browser tab",
 }
+const browserLabels: Record<string, string> = {
+  open: "Open browser page", goto: "Open browser page", navigate: "Open browser page",
+  snapshot: "Inspect browser page", batch: "Fill browser form",
+  fill: "Fill form field", type: "Fill form field", select: "Fill form field",
+  click: "Click page element", upload: "Upload file", screenshot: "Take page screenshot",
+  wait: "Wait for page", dialog: "Handle browser dialog", tab: "Manage browser tabs",
+}
+function browserCommandText(tool: ToolActivity): string {
+  if (typeof tool.input === "string") return tool.input
+  if (tool.input && typeof tool.input === "object") {
+    const cmd = (tool.input as Record<string, unknown>).command ?? (tool.input as Record<string, unknown>).cmd
+    if (typeof cmd === "string") return cmd
+  }
+  return tool.title
+}
+const valueFlags = new Set(["--session", "-s", "--cdp", "--profile", "--executable-path", "--config", "--timeout", "--engine", "--proxy", "--user-agent"])
+function agentBrowserLabel(tool: ToolActivity): string | undefined {
+  const text = browserCommandText(tool)
+  const match = /(?:^|[\\/\s])agent-browser\b(.*)$/i.exec(text)
+  if (!match) return undefined
+  const tokens = match[1]!.trim().split(/\s+/).filter(Boolean)
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i]!
+    if (valueFlags.has(token)) { i++; continue }
+    if (token.startsWith("-")) continue
+    return browserLabels[token.toLowerCase()] ?? "Browser action"
+  }
+  return "Browser action"
+}
 function activityTitle(tool: ToolActivity): string {
+  const browser = agentBrowserLabel(tool)
+  if (browser) return browser
   if (tool.kind === "execute" || /^(bash|sh|shell|terminal)$/.test(tool.title) || /^(cat|ls|sqlite3|sleep|rg|find|node|work-tracker)\s/.test(tool.title)) return "Run command"
   const name = tool.title.replace(/^(?:mcp__)?(?:linkedin|chrome)(?:__|_)/, "")
   return toolLabels[name] ?? name.replaceAll("_", " ")

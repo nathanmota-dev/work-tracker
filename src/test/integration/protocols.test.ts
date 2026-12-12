@@ -72,7 +72,8 @@ test("ACP passes explicit workspace, MCP desktop environment and CLI PATH and st
     expect(updates).toHaveLength(1);
     const result = JSON.parse(readFileSync(record, "utf8"));
     expect(result.params.cwd).toBe(home);
-    expect(result.params.mcpServers).toHaveLength(2);
+    expect(result.params.mcpServers).toHaveLength(1);
+    expect(result.params.mcpServers[0].name).toBe("linkedin");
     expect(result.params.mcpServers[0].args).toEqual([fixture]);
     expect(result.params.mcpServers[0].env).toContainEqual({ name: "XDG_CONFIG_HOME", value: process.env.XDG_CONFIG_HOME ?? join(homedir(), ".config") });
     expect(result.path.startsWith(join(home, "bin"))).toBe(true);

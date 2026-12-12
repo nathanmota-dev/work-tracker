@@ -42,13 +42,14 @@ const claudeAbsolute = (path: string) => "//" + slashes(path).replace(/^([A-Za-z
 /** Claude Code `permissions` block: files in the home, the CLI, the browser and LinkedIn reads. */
 export function claudePermissions(paths: AgentSettingsPaths) {
   const home = claudeAbsolute(paths.home);
+  const browser = slashes(join(paths.bin, "agent-browser"));
   return {
     additionalDirectories: [paths.home],
     allow: [
       `Read(${home}/**)`, `Edit(${home}/**)`, `Write(${home}/**)`,
       "Bash(work-tracker:*)", `Bash(${slashes(join(paths.bin, "work-tracker"))}:*)`,
+      "Bash(agent-browser:*)", `Bash(${browser}:*)`,
       ...SHELL_READ_COMMANDS.map(command => `Bash(${command}:*)`),
-      "mcp__chrome",
       ...LINKEDIN_READ_TOOLS.map(tool => `mcp__linkedin__${tool}`),
     ],
   };
@@ -57,6 +58,7 @@ export function claudePermissions(paths: AgentSettingsPaths) {
 /** opencode `permission` ruleset. The last matching rule wins, so the catch-all comes first. */
 export function opencodePermission(paths: AgentSettingsPaths) {
   const cli = slashes(join(paths.bin, "work-tracker"));
+  const browser = slashes(join(paths.bin, "agent-browser"));
   return {
     "*": "ask",
     read: "allow", edit: "allow", glob: "allow", grep: "allow", list: "allow",
@@ -64,9 +66,9 @@ export function opencodePermission(paths: AgentSettingsPaths) {
     external_directory: { "*": "ask", [`${slashes(paths.home)}/*`]: "allow" },
     bash: {
       "*": "ask", "work-tracker *": "allow", [`${cli} *`]: "allow",
+      "agent-browser *": "allow", [`${browser} *`]: "allow",
       ...Object.fromEntries(SHELL_READ_COMMANDS.flatMap(command => [[command, "allow"], [`${command} *`, "allow"]])),
     },
-    "chrome_*": "allow",
     ...Object.fromEntries(LINKEDIN_READ_TOOLS.map(tool => [`linkedin_${tool}`, "allow"])),
   };
 }

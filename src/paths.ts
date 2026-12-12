@@ -32,6 +32,7 @@ export const paths = {
   tools: join(WORK_TRACKER_HOME, "tools"),
   linkedinProfile: join(WORK_TRACKER_HOME, "browsers", "linkedin", "profile"),
   chromeProfile: join(WORK_TRACKER_HOME, "browsers", "chrome", "profile"),
+  chromeCdp: join(WORK_TRACKER_HOME, "browsers", "chrome", "cdp.json"),
 };
 
 /** Create the data directory, its default subdirectories, and an empty config. */
@@ -55,6 +56,7 @@ export interface WorkTrackerConfig {
   displayName?: string;
   provider?: "opencode" | "claude-code";
   linkedinMcpCommand?: string[];
+  browser?: Partial<Record<"agent-browser", { command: string; args?: string[]; env?: Record<string, string> }>>;
   mcp?: Partial<Record<"linkedin" | "chrome", { command: string; args?: string[]; env?: Record<string, string> }>>;
   acp?: Partial<Record<"opencode" | "claude-code", { command: string; args?: string[]; env?: Record<string, string> }>>;
   outreach?: Partial<Omit<OutreachConfig, "inmail" | "invites">> & {

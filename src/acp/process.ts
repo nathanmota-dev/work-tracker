@@ -45,9 +45,9 @@ export function stopOwned(child: ChildProcessWithoutNullStreams): Promise<void> 
 export async function stopAllOwned(): Promise<void> {
   await Promise.all([...children.keys()].map(stopOwned));
 }
-export async function capture(command: string, args: string[], timeoutMs: number): Promise<string | null> {
+export async function capture(command: string, args: string[], timeoutMs: number, options: { cwd?: string; env?: NodeJS.ProcessEnv } = {}): Promise<string | null> {
   return new Promise(resolve => {
-    const child = spawnOwned(command, args);
+    const child = spawnOwned(command, args, options);
     let out = "";
     const timer = setTimeout(() => { stopOwned(child); resolve(null); }, timeoutMs);
     child.stdout.on("data", chunk => { out += chunk; if (out.length > 4_000_000) { stopOwned(child); } });

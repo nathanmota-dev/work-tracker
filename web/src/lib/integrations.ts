@@ -1,13 +1,13 @@
 import { useState } from "react"
 import { publish, request, useApi } from "./api"
-export type Target = "acp/opencode" | "acp/claude-code" | "mcp/chrome" | "mcp/linkedin"
+export type Target = "acp/opencode" | "acp/claude-code" | "browser/agent-browser" | "mcp/linkedin"
 export type Check = { stage: string; state: string; message: string }
 export type Diagnostic = { target: Target; model: string; checkedAt: string; checks: Check[] }
 export type IntegrationEntry = { target: Target; command: string; args: string[]; env: Record<string, string> }
 export type IntegrationSettings = { revision: string; entries: IntegrationEntry[] }
 export type McpInstall = import("../../../src/mcp/install/state").McpInstall
 export type IntegrationStatus = { backend: boolean; entries: { target: Target; executable: boolean; diagnostic?: Diagnostic }[]; install?: McpInstall[]; dependencies: { command: string; available: boolean }[] }
-export const integrationLabels: Record<Target, string> = { "acp/opencode": "opencode ACP", "acp/claude-code": "Claude Code ACP", "mcp/chrome": "Chrome MCP", "mcp/linkedin": "LinkedIn MCP" }
+export const integrationLabels: Record<Target, string> = { "acp/opencode": "opencode ACP", "acp/claude-code": "Claude Code ACP", "browser/agent-browser": "Browser (agent-browser)", "mcp/linkedin": "LinkedIn MCP" }
 /** Agents are chosen in Agent › Preferences and tested in Agent › Connection; MCP servers and installed tools live in Settings › Integrations. */
 export const agentSetupLink = () => "#/launch?tab=setup"
 export const agentConnectionLink = (target?: Target) => `#/launch?tab=connection${target ? `&target=${encodeURIComponent(target)}` : ""}`

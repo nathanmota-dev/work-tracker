@@ -164,7 +164,7 @@ export class SessionManager {
     this.cancelled = false;
     const prompt = buildSkillPrompt(skill, withSavedProfile(params));
     const config = loadConfig();
-    const clientKey = JSON.stringify([providerId, model, effort, config.acp, config.mcp, config.linkedinMcpCommand]);
+    const clientKey = JSON.stringify([providerId, model, effort, config.acp, config.mcp, config.browser, config.linkedinMcpCommand]);
     if (this.client && this.clientKey !== clientKey) this.stop();
     const resuming = this.client !== null;
 

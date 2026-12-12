@@ -14,7 +14,7 @@ import { PreparationService } from "../preparation/service.ts";
 import { PreparationQueue } from "../preparation/batch-queue.ts";
 import { VariantService } from "../variants/service.ts";
 import { integrationTesting } from "../integrations/http.ts";
-import { chromeLoginOpening } from "../mcp/chrome.ts";
+import { chromeLoginOpening, closeBrowserDaemon } from "../mcp/chrome.ts";
 import { nodeRequestListener } from "./http-adapter.ts";
 import { routeApi } from "./routes.ts";
 import { permissionStore } from "../acp/permission-store.ts";
@@ -151,7 +151,7 @@ export async function startBackend(flags: Flags = {}) {
           server.close(() => resolve()),
         );
         server.closeAllConnections();
-        await Promise.all([stopped, closeMcp(), stopAllOwned()]);
+        await Promise.all([stopped, closeMcp(), closeBrowserDaemon(), stopAllOwned()]);
         closeDb();
         try {
           if (

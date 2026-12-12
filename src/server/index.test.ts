@@ -16,8 +16,8 @@ import { stopAllOwned } from "../acp/process.ts";
 import { searchJobs, searchPeople, jobDetails } from "../mcp/search.ts";
 import { runSync } from "../recruiter/sync.ts";
 import { databaseDouble } from "../test/doubles.ts";
-import { chromeLoginOpening, openChromeLogin } from "../mcp/chrome.ts";
-vi.mock("../mcp/chrome.ts", () => ({ chromeLoginOpening: vi.fn(() => false), openChromeLogin: vi.fn() }));
+import { chromeLoginOpening, closeBrowserDaemon, openChromeLogin } from "../mcp/chrome.ts";
+vi.mock("../mcp/chrome.ts", () => ({ chromeLoginOpening: vi.fn(() => false), closeBrowserDaemon: vi.fn().mockResolvedValue(undefined), openChromeLogin: vi.fn() }));
 vi.mock("./queries.ts", () => ({
   queries: Object.fromEntries(
     [
@@ -414,6 +414,7 @@ test("backend authenticates upgrades, broadcasts to open sockets and closes ever
   expect(wss.close).toHaveBeenCalledOnce();
   expect(server.closeAllConnections).toHaveBeenCalledOnce();
   expect(closeMcp).toHaveBeenCalledOnce();
+  expect(closeBrowserDaemon).toHaveBeenCalledOnce();
   expect(stopAllOwned).toHaveBeenCalledOnce();
   expect(closeDb).toHaveBeenCalledOnce();
   expect(unlinkSync).toHaveBeenCalledWith("/private/backend.lock");

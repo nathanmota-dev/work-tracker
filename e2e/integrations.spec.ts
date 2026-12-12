@@ -34,7 +34,7 @@ test('Integrations: validated saves, hidden values, independent sessions and App
   await expect(page.getByLabel('Diagnostic results')).toContainText('Using the provider default model')
   // MCP servers stay in Settings › Integrations.
   await workspace.visit('/settings?section=integrations', 'Settings')
-  await expect(page.getByRole('combobox', { name: /^Integration/ })).toContainText('Chrome MCP')
+  await expect(page.getByRole('combobox', { name: /^Integration/ })).toContainText('Browser (agent-browser)')
   await page.getByRole('button', { name: 'Test saved integration' }).click()
   await expect(page.getByLabel('Diagnostic results')).toContainText('does not verify LinkedIn authentication')
   workspace.setScenario({ mcp: 'login' })

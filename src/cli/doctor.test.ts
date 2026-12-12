@@ -1,11 +1,10 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { accessSync, constants } from "node:fs";
 import { doctor, executableExists } from "./doctor.ts";
-vi.mock("../paths.ts", () => ({ paths: { home: "/private" } }));
+vi.mock("../paths.ts", () => ({ paths: { home: "/private" }, loadConfig: () => ({}) }));
 vi.mock("../mcp/config.ts", () => ({
   mcpServers: () => [
     { name: "linkedin", command: "/local/linkedin" },
-    { name: "chrome", command: "chrome-devtools-mcp" },
   ],
 }));
 beforeEach(() => {
@@ -30,7 +29,7 @@ test("doctor reports optional dependency availability without starting any execu
     home: "/private",
     dependencies: [
       { name: "linkedin", command: "/local/linkedin", available: true },
-      { name: "chrome", command: "chrome-devtools-mcp", available: false },
+      { name: "browser", command: "agent-browser", available: false },
       { name: "opencode", command: "opencode", available: true },
       { name: "claude", command: "claude", available: false },
       { name: "claude-code-acp", command: "claude-code-acp", available: false },

@@ -8,7 +8,7 @@ description: >-
   Part of the Work Tracker job search toolkit.
 ---
 
-Use the private Work Tracker workspace and `$WORK_TRACKER_HOME` for data. Read only the bundled `work-tracker-*` skills. Use the `linkedin` and `chrome` MCP servers passed to this session; inspect their advertised tool schemas before calling them. Chrome DevTools uses `navigate_page`, `wait_for`, `take_snapshot`, `click`, `fill`, `fill_form`, `upload_file`, and `handle_dialog`; make dependent calls sequentially and refresh snapshot uids after page changes.
+Use the private Work Tracker workspace and `$WORK_TRACKER_HOME` for data. Read only the bundled `work-tracker-*` skills. Use the `linkedin` MCP server passed to this session (inspect its advertised tool schemas before calling it) and the `agent-browser` CLI for browser automation. `agent-browser` connects automatically to Work Tracker's managed Chrome browser; use `open`, `wait`, `snapshot -i`, `batch --json --omit-command`, `fill`, `select`, `click`, `upload`, `press`, `dialog accept`, and `screenshot`, and refresh `@eN` refs after page changes.
 
 
 # LinkedIn Recruiter Outreach
