@@ -19,7 +19,7 @@ function setupLauncher() {
   const fakeBin = join(tempDir, "fake-agent-browser");
   writeFileSync(
     fakeBin,
-    `#!/usr/bin/env node\nconsole.log(JSON.stringify({ argv: process.argv.slice(2), ns: process.env.AGENT_BROWSER_NAMESPACE, noCheck: process.env.AGENT_BROWSER_NO_VERSION_CHECK, custom: process.env.CUSTOM_FLAG }));\n`,
+    `#!${process.execPath}\nconsole.log(JSON.stringify({ argv: process.argv.slice(2), ns: process.env.AGENT_BROWSER_NAMESPACE, noCheck: process.env.AGENT_BROWSER_NO_VERSION_CHECK, custom: process.env.CUSTOM_FLAG }));\n`,
   );
   chmodSync(fakeBin, 0o755);
   const launcher = join(tempDir, "launcher.cjs");
@@ -45,10 +45,19 @@ test("attaches via CDP when managed Chrome is alive and falls back to headed pro
   const fallback = join(home, "tools", "chrome-bin");
   writeFileSync(fallback, "#!/bin/sh\n");
   writeFileSync(join(home, "tools", "chrome.json"), JSON.stringify({ executablePath: fallback }));
-  // Dead PID -> headed profile + fallback executable
+  // Dead PID without system Chrome on PATH -> headed profile + fallback executable
   writeFileSync(join(home, "browsers", "chrome", "cdp.json"), JSON.stringify({ url: "http://127.0.0.1:9999", pid: 99999999 }));
-  expect(run(["open", "https://example.com"]).argv).toEqual([
+  expect(run(["open", "https://example.com"], { PATH: "" }).argv).toEqual([
     "--session", "work-tracker", "--headed", "--profile", join(home, "browsers", "chrome", "profile"), "--executable-path", fallback, "open", "https://example.com",
+  ]);
+  // Dead PID with system Chrome on PATH -> prefers system Chrome over fallback/cache
+  const sysBin = join(home, "sysbin");
+  mkdirSync(sysBin, { recursive: true });
+  const sysChrome = join(sysBin, "google-chrome");
+  writeFileSync(sysChrome, "#!/bin/sh\n");
+  chmodSync(sysChrome, 0o755);
+  expect(run(["open", "https://example.com"], { PATH: sysBin }).argv).toEqual([
+    "--session", "work-tracker", "--headed", "--profile", join(home, "browsers", "chrome", "profile"), "--executable-path", sysChrome, "open", "https://example.com",
   ]);
   // Live PID -> attaches over CDP
   writeFileSync(join(home, "browsers", "chrome", "cdp.json"), JSON.stringify({ url: "http://127.0.0.1:4321", pid: process.pid }));

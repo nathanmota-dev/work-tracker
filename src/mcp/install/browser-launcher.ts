@@ -8,16 +8,16 @@ export function browserNamespace(homeDir: string): string {
 /**
  * Standalone Node launcher installed alongside the native `agent-browser` binary.
  * Injects the managed Chrome CDP endpoint (when alive) or the Work Tracker headed
- * profile, plus isolated session/namespace defaults, without requiring agents to
- * know internal ports or browser paths.
+ * profile with system Chrome preference, plus isolated session/namespace defaults,
+ * without requiring agents to know internal ports or browser paths.
  */
 export function browserLauncherScript(binaryPath: string, homeDir: string): string {
   const ns = browserNamespace(homeDir);
   return [
     `"use strict";`,
     `const { spawn } = require("node:child_process");`,
-    `const { existsSync, readFileSync } = require("node:fs");`,
-    `const { join } = require("node:path");`,
+    `const { accessSync, constants, existsSync, readFileSync } = require("node:fs");`,
+    `const { delimiter, join } = require("node:path");`,
     `const BINARY = ${JSON.stringify(binaryPath)};`,
     `const DEFAULT_HOME = ${JSON.stringify(homeDir)};`,
     `const DEFAULT_NS = ${JSON.stringify(ns)};`,
@@ -27,6 +27,14 @@ export function browserLauncherScript(binaryPath: string, homeDir: string): stri
     `const hasFlag = (list, re) => list.some(a => re.test(a));`,
     `function readJson(file) { try { return JSON.parse(readFileSync(file, "utf8")); } catch { return null; } }`,
     `function alive(pid) { if (typeof pid !== "number" || pid <= 0) return false; try { process.kill(pid, 0); return true; } catch { return false; } }`,
+    `function findSystemChrome() {`,
+    `  if (process.platform === "darwin") { const mac = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"; if (existsSync(mac)) return mac; }`,
+    `  const dirs = (process.env.PATH || "").split(delimiter).filter(Boolean);`,
+    `  for (const name of ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser"]) {`,
+    `    for (const dir of dirs) { const full = join(dir, name); try { accessSync(full, constants.X_OK); return full; } catch {} }`,
+    `  }`,
+    `  return null;`,
+    `}`,
     `function buildArgs() {`,
     `  if (!cliArgs.length || cliArgs.some(a => META.has(a))) return { args: cliArgs, env: {} };`,
     `  const cfg = readJson(join(home, "config.json"))?.browser?.["agent-browser"] || {};`,
@@ -43,8 +51,10 @@ export function browserLauncherScript(binaryPath: string, homeDir: string): stri
     `      if (!hasFlag(all, /^--headed(=|$)/)) prefix.push("--headed");`,
     `      prefix.push("--profile", join(home, "browsers", "chrome", "profile"));`,
     `      if (!hasFlag(all, /^(--executable-path|--executablePath|-e)(=|$)/)) {`,
+    `        const sys = findSystemChrome();`,
     `        const fallback = readJson(join(home, "tools", "chrome.json"))?.executablePath;`,
-    `        if (typeof fallback === "string" && existsSync(fallback)) prefix.push("--executable-path", fallback);`,
+    `        const execPath = sys || (typeof fallback === "string" && existsSync(fallback) ? fallback : null);`,
+    `        if (execPath) prefix.push("--executable-path", execPath);`,
     `      }`,
     `    }`,
     `  }`,

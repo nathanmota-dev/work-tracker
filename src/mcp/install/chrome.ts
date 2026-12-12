@@ -79,14 +79,16 @@ function installBinary(): boolean {
 }
 
 /**
- * Make `agent-browser` and a Chrome/Chromium browser available. An existing
- * `agent-browser` on PATH is kept unless Work Tracker already owns its wrapper.
+ * Make `agent-browser` and a Chrome/Chromium browser available. Always installs
+ * Work Tracker's CDP/profile wrapper when the bundled binary is present so a
+ * global `agent-browser` on PATH never bypasses managed Chrome attachment.
  * @returns true when something was installed or updated.
  */
 export async function installChrome(): Promise<boolean> {
   if (process.platform === "win32") throw new Error("Automatic installation is not available on Windows. Install agent-browser, then test the integration.");
-  const own = existsSync(join(paths.bin, BROWSER_COMMAND));
-  const cli = own || !executableExists(BROWSER_COMMAND, agentEnvironment()) ? installBinary() : false;
+  const cli = bundledBrowserCli()
+    ? installBinary()
+    : executableExists(BROWSER_COMMAND, agentEnvironment()) ? false : installBinary();
   const browser = await ensureChromeBrowser();
   return cli || browser;
 }

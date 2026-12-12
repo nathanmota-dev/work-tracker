@@ -93,8 +93,9 @@ test("keeps a LinkedIn MCP the user installed and reports a broken installation"
   await expect(installLinkedIn()).rejects.toThrow("its executable was not found");
 });
 
-test("copies the bundled agent-browser binary out of the app and writes the launcher wrapper", async () => {
+test("copies the bundled agent-browser binary out of the app and writes the launcher wrapper even when a global binary is on PATH", async () => {
   vi.stubEnv("WORK_TRACKER_RESOURCES", "/app/resources");
+  onPath.add("agent-browser");
   const pkg = process.platform === "darwin" ? `cli-darwin-${process.arch === "arm64" ? "arm64" : "x64"}` : `cli-linux-${process.arch === "arm64" ? "arm64" : "x64"}-gnu`;
   files.set(`/app/resources/browser/@agent-browser/${pkg}/package.json`, JSON.stringify({ version: "0.45.0" }));
   files.set(`/app/resources/browser/@agent-browser/${pkg}/bin/agent-browser`, "ELF");
