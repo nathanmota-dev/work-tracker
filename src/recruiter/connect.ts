@@ -11,6 +11,7 @@ import type { Database } from "../db/sqlite.ts";
 import { db, now } from "../db/index.ts";
 import { callTool } from "../mcp/linkedin.ts";
 import { checkBlocked, logAttempt } from "../outreach/store.ts";
+import type { Channel } from "../outreach/core.ts";
 import { CONNECTION_NOTE_LIMIT, ContactActionError } from "./contact-action.ts";
 
 export { ContactActionError } from "./contact-action.ts";
@@ -31,7 +32,8 @@ const FAILURES: Record<string, string> = {
   outcome_unknown: "LinkedIn did not answer, so the request may have been sent. Check the profile before trying again.",
 };
 
-function contact(d: Database, id: number): Contact {
+/** A contact that can still be reached for the first time. */
+export function unsentContact(d: Database, id: number): Contact {
   const row = d.query("SELECT id, name, username, company, company_urn, status FROM recruiters WHERE id = ?").get(id) as Contact | undefined;
   if (!row) throw new ContactActionError("Contact not found.", 404);
   if (!row.username) throw new ContactActionError("This contact has no LinkedIn username.", 400);
@@ -46,21 +48,28 @@ function validNote(note: string | undefined): string | undefined {
   return trimmed || undefined;
 }
 
-/** Records a sent (or already pending) invitation, and the attempt follow-ups track. */
-function recordSent(d: Database, row: Contact, note: string | undefined, sent: boolean, nowIso: string): void {
+/**
+ * @property [channel] How the person was reached; only a connection note replaces the drafted one.
+ * @property [costCredits] 1 when an InMail credit was spent.
+ */
+export interface SentVia { channel?: Channel; costCredits?: 0 | 1; sourceSkill?: string }
+
+/** Records a sent (or already pending) contact, and the attempt follow-ups track. */
+export function recordSent(d: Database, row: Contact, message: string | undefined, sent: boolean, nowIso: string, via: SentVia = {}): void {
+  const { channel = "connect_note", costCredits, sourceSkill = "work-tracker-app" } = via;
   d.query(`UPDATE recruiters SET status = 'pending', date_contacted = COALESCE(date_contacted, $now),
       connection_note = COALESCE($note, connection_note), updated_at = datetime('now') WHERE id = $id`)
-    .run({ $id: row.id, $now: nowIso, $note: note ?? null });
+    .run({ $id: row.id, $now: nowIso, $note: (channel === "connect_note" && message) || null });
   if (sent && row.company_urn)
     logAttempt({ username: row.username!, name: row.name, companyUrn: row.company_urn, companyName: row.company ?? undefined,
-      channel: "connect_note", messageBody: note, recruiterId: row.id, sourceSkill: "work-tracker-app" }, d, undefined, nowIso);
+      channel, costCredits, messageBody: message, recruiterId: row.id, sourceSkill }, d, undefined, nowIso);
 }
 
 /** Sends the connection request of a suggested contact, with an optional note of up to 300 characters. */
 export async function connectContact(id: number, rawNote: string | undefined, deps: Deps = {}): Promise<ConnectResult> {
   const d = deps.d ?? db();
   const nowIso = deps.nowIso ?? now();
-  const row = contact(d, id);
+  const row = unsentContact(d, id);
   const note = validNote(rawNote);
   if (row.company_urn) {
     const block = checkBlocked(row.username!, row.company_urn, d, nowIso);
