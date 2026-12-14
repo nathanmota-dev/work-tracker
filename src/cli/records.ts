@@ -9,27 +9,23 @@ import { JourneyError } from "../applications/journey.ts";
 import { applicationReviewCmd, REVIEW_SUBCOMMANDS } from "./application-review.ts";
 import { applicationShowCmd } from "./interview-prep.ts";
 import { quietApplications, quietDays } from "../applications/quiet.ts";
+import { recordMetrics } from "../profile/metrics.ts";
 
 export { jobCmd } from "./jobs.ts";
 
 /** work-tracker metric record */
 export async function metricCmd(flags: Flags): Promise<void> {
-  const d = db();
-  const row = d.query(`
-    INSERT INTO profile_metrics (captured_at, search_appearances, profile_views, post_impressions, connections, score, breakdown_json)
-    VALUES ($at, $sa, $pv, $pi, $conn, $score, $breakdown)
-    RETURNING id
-  `).get({
-    $at: str(flags, "at") ?? now(),
-    $sa: int(flags, "search-appearances") ?? null,
-    $pv: int(flags, "profile-views") ?? null,
-    $pi: int(flags, "post-impressions") ?? null,
-    $conn: int(flags, "connections") ?? null,
-    $score: int(flags, "score") ?? null,
-    $breakdown: str(flags, "breakdown") ?? null,
-  }) as { id: number };
+  const id = recordMetrics(db(), {
+    captured_at: str(flags, "at"),
+    search_appearances: int(flags, "search-appearances"),
+    profile_views: int(flags, "profile-views"),
+    post_impressions: int(flags, "post-impressions"),
+    connections: int(flags, "connections"),
+    score: int(flags, "score"),
+    breakdown_json: str(flags, "breakdown"),
+  });
   await notifyChange("profile_metrics");
-  console.log(`metric snapshot #${row.id} recorded`);
+  console.log(`metric snapshot #${id} recorded`);
 }
 
 /** work-tracker score record — convenience that records a score-only metric row */
