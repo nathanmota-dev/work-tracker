@@ -58,7 +58,7 @@ it("tests an agent and displays pending authentication", async () => {
 it("lists only MCP servers in Settings and rechecks installed tools there", async () => {
   window.location.hash = "#/settings?section=integrations&target=acp%2Fopencode"
   render(<IntegrationSettingsPanel scope="mcp" />)
-  expect(await screen.findByRole("combobox")).toHaveTextContent("Chrome MCP")
+  expect(await screen.findByRole("combobox")).toHaveTextContent("Browser (agent-browser)")
   expect(screen.getByText(/Chrome browser access and the LinkedIn MCP session are independent/)).toBeInTheDocument()
   fireEvent.click(screen.getByRole("button", { name: "Recheck installed tools" }))
   expect(await screen.findByText(/latexmk: missing/)).toBeInTheDocument()
@@ -88,7 +88,7 @@ it("shows safe validation details from the backend without exposing arbitrary er
 })
 it("shows how the app installed the selected MCP and retries a failed installation", async () => {
   window.location.hash = "#/settings?section=integrations&target=mcp/linkedin"
-  status = { ...status, entries: [{ target: "mcp/linkedin", executable: false }], install: [{ name: "linkedin", state: "failed", message: "LinkedIn MCP could not be downloaded. Check your internet connection, then try again." }, { name: "chrome", state: "ready", message: "Chrome MCP is installed." }] }
+  status = { ...status, entries: [{ target: "mcp/linkedin", executable: false }], install: [{ name: "linkedin", state: "failed", message: "LinkedIn MCP could not be downloaded. Check your internet connection, then try again." }, { name: "chrome", state: "ready", message: "Browser (agent-browser) is installed." }] }
   render(<IntegrationSettingsPanel scope="mcp" />)
   expect(await screen.findByRole("alert")).toHaveTextContent("Installation: LinkedIn MCP could not be downloaded.")
   fireEvent.click(screen.getByRole("button", { name: "Try again" }))

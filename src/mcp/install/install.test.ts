@@ -30,6 +30,7 @@ beforeEach(() => {
   vi.mocked(fs.rmSync).mockImplementation(path => { for (const file of [...files.keys()]) if (file === String(path) || file.startsWith(`${String(path)}/`)) files.delete(file); });
   vi.spyOn(fs, "renameSync").mockImplementation((from, to) => { for (const [file, text] of [...files]) if (file === String(from) || file.startsWith(`${String(from)}/`)) { files.delete(file); files.set(String(to) + file.slice(String(from).length), text); } });
   vi.spyOn(fs, "chmodSync").mockReturnValue(undefined);
+  vi.spyOn(fs, "copyFileSync").mockImplementation((from, to) => { const text = files.get(String(from)); if (text === undefined) throw new Error("ENOENT"); files.set(String(to), text); });
   vi.spyOn(fs, "cpSync").mockImplementation((from, to) => { for (const [file, text] of [...files]) if (file.startsWith(`${String(from)}/`)) files.set(String(to) + file.slice(String(from).length), text); });
   vi.mocked(ensureChromeBrowser).mockResolvedValue(false);
 });
@@ -92,40 +93,43 @@ test("keeps a LinkedIn MCP the user installed and reports a broken installation"
   await expect(installLinkedIn()).rejects.toThrow("its executable was not found");
 });
 
-test("copies the bundled Chrome MCP out of the app and starts it with Node", async () => {
+test("copies the bundled agent-browser binary out of the app and writes the launcher wrapper even when a global binary is on PATH", async () => {
   vi.stubEnv("WORK_TRACKER_RESOURCES", "/app/resources");
-  files.set("/app/resources/mcp/chrome-devtools-mcp/package.json", JSON.stringify({ version: "1.12.0" }));
-  files.set("/app/resources/mcp/chrome-devtools-mcp/build/src/bin/chrome-devtools-mcp.js", "// server");
+  onPath.add("agent-browser");
+  const pkg = process.platform === "darwin" ? `cli-darwin-${process.arch === "arm64" ? "arm64" : "x64"}` : `cli-linux-${process.arch === "arm64" ? "arm64" : "x64"}-gnu`;
+  files.set(`/app/resources/browser/@agent-browser/${pkg}/package.json`, JSON.stringify({ version: "0.45.0" }));
+  files.set(`/app/resources/browser/@agent-browser/${pkg}/bin/agent-browser`, "ELF");
   vi.mocked(ensureChromeBrowser).mockResolvedValueOnce(true);
   expect(await installChrome()).toBe(true);
-  expect(files.get("/wt/tools/chrome-devtools-mcp/1.12.0/build/src/bin/chrome-devtools-mcp.js")).toBe("// server");
-  expect(files.get("/wt/bin/chrome-devtools-mcp")).toBe("#!/bin/sh\nexec node '/wt/tools/chrome-devtools-mcp/1.12.0/build/src/bin/chrome-devtools-mcp.js' \"$@\"\n");
+  expect(files.get("/wt/tools/agent-browser/0.45.0/agent-browser")).toBe("ELF");
+  expect(files.get("/wt/tools/agent-browser/0.45.0/launcher.cjs")).toContain("/wt/tools/agent-browser/0.45.0/agent-browser");
+  expect(files.get("/wt/bin/agent-browser")).toBe("#!/bin/sh\nexec node '/wt/tools/agent-browser/0.45.0/launcher.cjs' \"$@\"\n");
   expect(await installChrome()).toBe(false);
-  expect(fs.cpSync).toHaveBeenCalledOnce();
+  expect(fs.copyFileSync).toHaveBeenCalledOnce();
 });
 
-test("keeps a Chrome MCP the user installed and needs the bundled one otherwise", async () => {
+test("keeps an agent-browser the user installed and needs the bundled one otherwise", async () => {
   vi.stubEnv("WORK_TRACKER_RESOURCES", "/missing");
   vi.stubEnv("WORK_TRACKER_REPO_ROOT", "/missing");
   vi.spyOn(process, "cwd").mockReturnValue("/missing");
-  onPath.add("chrome-devtools-mcp");
+  onPath.add("agent-browser");
   expect(await installChrome()).toBe(false);
   expect(ensureChromeBrowser).toHaveBeenCalled();
   onPath.clear();
-  await expect(installChrome()).rejects.toThrow("The Chrome MCP shipped with Work Tracker is missing.");
+  await expect(installChrome()).rejects.toThrow("The agent-browser binary shipped with Work Tracker is missing.");
 });
 
 test("installs each default server, reports states and skips configured commands", async () => {
   const changed = vi.fn();
   onInstallChange(changed);
-  onPath.add("mcp-server-linkedin").add("chrome-devtools-mcp");
+  onPath.add("mcp-server-linkedin").add("agent-browser");
   const done = ensureMcpServers();
   expect(installRunning()).toBe(true);
   expect(ensureMcpServers()).toBe(done);
-  expect((await done).map(item => [item.name, item.state, item.message])).toEqual([["linkedin", "ready", "LinkedIn MCP is installed."], ["chrome", "ready", "Chrome MCP is installed."]]);
+  expect((await done).map(item => [item.name, item.state, item.message])).toEqual([["linkedin", "ready", "LinkedIn MCP is installed."], ["chrome", "ready", "Browser (agent-browser) is installed."]]);
   expect(installRunning()).toBe(false);
   expect(changed).toHaveBeenCalled();
-  vi.mocked(loadConfig).mockReturnValue({ mcp: { chrome: { command: "/opt/chrome-mcp" } }, linkedinMcpCommand: ["/opt/linkedin"] });
+  vi.mocked(loadConfig).mockReturnValue({ browser: { "agent-browser": { command: "/opt/agent-browser" } }, linkedinMcpCommand: ["/opt/linkedin"] });
   expect((await ensureMcpServers()).map(item => item.state)).toEqual(["custom", "custom"]);
   vi.mocked(loadConfig).mockReturnValue({});
   vi.stubEnv("WORK_TRACKER_SKIP_MCP_INSTALL", "1");
@@ -137,19 +141,20 @@ test("a failure becomes a readable state without process output", async () => {
   vi.mocked(runCommand).mockRejectedValue(new Error("uv failed (2):\n/home/me/secret path"));
   vi.mocked(ensureChromeBrowser).mockRejectedValue(new TypeError("fetch failed"));
   vi.stubEnv("WORK_TRACKER_RESOURCES", "/app/resources");
-  files.set("/app/resources/mcp/chrome-devtools-mcp/package.json", JSON.stringify({ version: "1.12.0" }));
-  files.set("/app/resources/mcp/chrome-devtools-mcp/build/src/bin/chrome-devtools-mcp.js", "");
+  const pkg = process.platform === "darwin" ? `cli-darwin-${process.arch === "arm64" ? "arm64" : "x64"}` : `cli-linux-${process.arch === "arm64" ? "arm64" : "x64"}-gnu`;
+  files.set(`/app/resources/browser/@agent-browser/${pkg}/package.json`, JSON.stringify({ version: "0.45.0" }));
+  files.set(`/app/resources/browser/@agent-browser/${pkg}/bin/agent-browser`, "ELF");
   const states = await ensureMcpServers();
   expect(states.find(item => item.name === "linkedin")).toEqual({ name: "linkedin", state: "failed", message: "LinkedIn MCP could not be installed. Try again, or configure its command in Settings → Integrations." });
-  expect(installState("chrome").message).toBe("Chrome MCP could not be downloaded. Check your internet connection, then try again.");
+  expect(installState("chrome").message).toBe("Browser (agent-browser) could not be downloaded. Check your internet connection, then try again.");
 });
 
 test("classifies failures and recognizes configured commands", () => {
   expect(installFailure("linkedin", new Error("The downloaded uv archive failed its integrity check."))).toBe("LinkedIn MCP download was corrupted. Try again.");
-  expect(installFailure("chrome", new Error("Automatic installation is not available on Windows. Install chrome-devtools-mcp, then test the integration."))).toContain("not available on Windows");
+  expect(installFailure("chrome", new Error("Automatic installation is not available on Windows. Install agent-browser, then test the integration."))).toContain("not available on Windows");
   expect(installFailure("chrome", "ETIMEDOUT")).toContain("could not be downloaded");
   expect(customCommand("linkedin", { linkedinMcpCommand: [] })).toBe(false);
-  expect(customCommand("chrome", { mcp: { chrome: { command: "", args: ["--headless"] } } })).toBe(false);
+  expect(customCommand("chrome", { browser: { "agent-browser": { command: "", args: ["--headed"] } } })).toBe(false);
 });
 
 test("announces only real state changes", () => {

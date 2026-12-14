@@ -27,7 +27,7 @@ export function applyBlocks(input: ReadinessInput, operation: "generate" | "fill
   } else if (!input.tailored) blocks.push({ message: "Choose or generate a resume before filling.", label: "Choose a resume", action: "review" })
   if (operation === "fill" && input.baseUnconfigured) blocks.push({ message: "Upload your resume data or LinkedIn PDF to use the base resume.", label: "Open Profile", href: "#/profile", step: "resume" })
   if (operation === "fill" && input.tailored && input.approved === false) blocks.push({ message: "Approve the displayed document version before filling.", label: "Review document", action: "review" })
-  const targets: Target[] = [...(input.provider ? [`acp/${input.provider}` as Target] : []), ...(operation === "fill" ? ["mcp/chrome" as const] : input.linkedinNeeded ? ["mcp/linkedin" as const] : [])]
+  const targets: Target[] = [...(input.provider ? [`acp/${input.provider}` as Target] : []), ...(operation === "fill" ? ["browser/agent-browser" as const] : input.linkedinNeeded ? ["mcp/linkedin" as const] : [])]
   for (const target of targets) {
     const entry = input.integrations?.entries.find(entry => entry.target === target)
     if (entry?.executable === false) blocks.push({ message: `${integrationLabels[target]} executable is missing.`, label: `Configure ${integrationLabels[target]}`, href: correctionLink(target) })

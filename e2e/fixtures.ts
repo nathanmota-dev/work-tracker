@@ -39,11 +39,13 @@ export class Workspace {
     const fakeChrome = join(this.home, 'chrome.cjs')
     copyFileSync('e2e/fixtures/chrome.cjs', fakeChrome)
     chmodSync(fakeChrome, 0o700)
+    const fakeAgentBrowser = resolve('e2e/fixtures/agent-browser.cjs')
     const protocol = resolve('e2e/fixtures/protocol.cjs')
     const config = {
       username: "synthetic-candidate",
       acp: Object.fromEntries(['opencode', 'claude-code'].map(provider => [provider, { command: process.execPath, args: [protocol], env: { E2E_PROVIDER: provider } }])),
-      mcp: { linkedin: { command: process.execPath, args: [protocol] }, chrome: { command: process.execPath, args: [protocol, '--executable-path', fakeChrome] } },
+      browser: { 'agent-browser': { command: process.execPath, args: [fakeAgentBrowser, '--executable-path', fakeChrome] } },
+      mcp: { linkedin: { command: process.execPath, args: [protocol] } },
     }
     writeFileSync(join(this.home, 'config.json'), JSON.stringify(config))
     writeFileSync(join(this.home, 'calls.jsonl'), '')

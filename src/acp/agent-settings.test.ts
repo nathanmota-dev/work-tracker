@@ -25,9 +25,10 @@ test("claude code may use the home, the CLI, the browser and linkedin reads with
   expect(additionalDirectories).toEqual(["/private"]);
   expect(allow).toEqual(expect.arrayContaining([
     "Read(//private/**)", "Edit(//private/**)", "Write(//private/**)",
-    "Bash(work-tracker:*)", "Bash(/private/bin/work-tracker:*)", "Bash(cat:*)", "Bash(jq:*)", "Bash(mkdir:*)",
-    "mcp__chrome", "mcp__linkedin__get_person_profile", "mcp__linkedin__search_jobs",
+    "Bash(work-tracker:*)", "Bash(/private/bin/work-tracker:*)", "Bash(agent-browser:*)", "Bash(/private/bin/agent-browser:*)", "Bash(cat:*)", "Bash(jq:*)", "Bash(mkdir:*)",
+    "mcp__linkedin__get_person_profile", "mcp__linkedin__search_jobs",
   ]));
+  expect(allow).not.toContain("mcp__chrome");
   expect(allow.some(rule => /send_message|connect_with_person|reply_to/.test(rule))).toBe(false);
   expect(allow).not.toContain("Bash");
   expect(allow).not.toContain("mcp__linkedin");
@@ -41,17 +42,18 @@ test("windows homes become claude code drive paths", () => {
 test("routine shell commands exclude ones that can run other programs", () => {
   for (const command of ["find", "rg", "xargs", "sh", "bash", "rm", "curl", "python3", "node"])
     expect(SHELL_READ_COMMANDS).not.toContain(command);
-  expect(Object.keys(opencodePermission(paths).bash)).toHaveLength(3 + 2 * SHELL_READ_COMMANDS.length);
+  expect(Object.keys(opencodePermission(paths).bash)).toHaveLength(5 + 2 * SHELL_READ_COMMANDS.length);
 });
 
 test("opencode asks by default and the catch-all is evaluated first", () => {
   const rules = opencodePermission(paths);
   expect(Object.keys(rules)[0]).toBe("*");
   expect(rules["*"]).toBe("ask");
-  expect(rules.bash).toMatchObject({ "*": "ask", "work-tracker *": "allow", "/private/bin/work-tracker *": "allow", ls: "allow", "cat *": "allow", "jq *": "allow" });
+  expect(rules.bash).toMatchObject({ "*": "ask", "work-tracker *": "allow", "/private/bin/work-tracker *": "allow", "agent-browser *": "allow", "/private/bin/agent-browser *": "allow", ls: "allow", "cat *": "allow", "jq *": "allow" });
   expect(Object.keys(rules.bash)[0]).toBe("*");
   expect(rules.external_directory).toEqual({ "*": "ask", "/private/*": "allow" });
-  expect(rules).toMatchObject({ "chrome_*": "allow", linkedin_get_job_details: "allow", edit: "allow" });
+  expect(rules).toMatchObject({ linkedin_get_job_details: "allow", edit: "allow" });
+  expect(rules).not.toHaveProperty("chrome_*");
   expect(rules).not.toHaveProperty("linkedin_send_message");
   expect(rules).not.toHaveProperty("linkedin_*");
 });

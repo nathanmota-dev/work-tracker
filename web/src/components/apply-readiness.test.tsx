@@ -12,7 +12,7 @@ it("maps every local blocker to its correction", () => {
   expect(applyBlocks({ ...ready, descriptionMissing: true }, "generate")[0]?.action).toBe("description")
 })
 it("keeps Chrome and LinkedIn independent, ignores old model probes and blocks only relevant integrations", () => {
-  const integrations = { backend: true, dependencies: [], entries: [{ target: "mcp/chrome" as const, executable: true, diagnostic: { target: "mcp/chrome" as const, checkedAt: "now", model: "", checks: [{ stage: "authentication", state: "ready", message: "Chrome connected" }] } }, { target: "mcp/linkedin" as const, executable: true, diagnostic: { target: "mcp/linkedin" as const, checkedAt: "now", model: "", checks: [{ stage: "authentication", state: "authentication_required", message: "LinkedIn requires login" }] } }] }
+  const integrations = { backend: true, dependencies: [], entries: [{ target: "browser/agent-browser" as const, executable: true, diagnostic: { target: "browser/agent-browser" as const, checkedAt: "now", model: "", checks: [{ stage: "browser", state: "ready", message: "Browser CLI and Chrome are reachable." }] } }, { target: "mcp/linkedin" as const, executable: true, diagnostic: { target: "mcp/linkedin" as const, checkedAt: "now", model: "", checks: [{ stage: "authentication", state: "authentication_required", message: "LinkedIn requires login" }] } }] }
   expect(applyBlocks({ ...ready, linkedinNeeded: true, integrations }, "generate")[0]).toMatchObject({ message: "LinkedIn MCP: LinkedIn requires login", href: "#/settings?section=integrations&target=mcp%2Flinkedin" })
   expect(applyBlocks({ ...ready, integrations }, "fill")).toEqual([])
   const entry = { target: "acp/opencode" as const, executable: true, diagnostic: { target: "acp/opencode" as const, model: "old", checkedAt: "now", checks: [{ stage: "model", state: "invalid_model", message: "Invalid" }] } }
@@ -22,9 +22,9 @@ it("keeps Chrome and LinkedIn independent, ignores old model probes and blocks o
 })
 it("renders corrections and re-test actions", () => {
   const correct = vi.fn(), test = vi.fn()
-  render(<ApplyReadiness generate={[{ message: "Needs a description", label: "Edit job description", action: "description" }]} fill={[{ message: "Missing browser", label: "Configure Chrome", href: "#/settings?section=integrations&target=mcp%2Fchrome" }, { message: "No resume", label: "Open Profile", href: "#/profile", step: "resume" }]} correct={correct} test={test} testing={false} error="test failed" />)
+  render(<ApplyReadiness generate={[{ message: "Needs a description", label: "Edit job description", action: "description" }]} fill={[{ message: "Missing browser", label: "Configure Browser (agent-browser)", href: "#/settings?section=integrations&target=browser%2Fagent-browser" }, { message: "No resume", label: "Open Profile", href: "#/profile", step: "resume" }]} correct={correct} test={test} testing={false} error="test failed" />)
   fireEvent.click(screen.getByRole("button", { name: "Edit job description" })); expect(correct).toHaveBeenCalledWith("description")
-  expect(screen.getByRole("link", { name: "Configure Chrome" })).toHaveAttribute("href", "#/settings?section=integrations&target=mcp%2Fchrome")
+  expect(screen.getByRole("link", { name: "Configure Browser (agent-browser)" })).toHaveAttribute("href", "#/settings?section=integrations&target=browser%2Fagent-browser")
   expect(screen.getByRole("link", { name: "Get started guide" })).toHaveAttribute("href", "#/dashboard?step=resume")
   fireEvent.click(screen.getByRole("button", { name: "Test availability again" })); expect(test).toHaveBeenCalledOnce()
   expect(screen.getByRole("alert")).toHaveTextContent("test failed")

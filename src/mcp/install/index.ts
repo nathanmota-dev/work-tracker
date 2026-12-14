@@ -6,12 +6,13 @@ import { installStates, setInstall, type McpInstall, type McpName } from "./stat
 
 export { installStates, onInstallChange, type McpInstall } from "./state.ts";
 
-const LABELS: Record<McpName, string> = { linkedin: "LinkedIn MCP", chrome: "Chrome MCP" };
+const LABELS: Record<McpName, string> = { linkedin: "LinkedIn MCP", chrome: "Browser (agent-browser)" };
 const installers: Record<McpName, (signal?: AbortSignal) => Promise<boolean>> = { linkedin: installLinkedIn, chrome: installChrome };
 
 /** A command configured in config.json belongs to the user and is never installed. */
 export function customCommand(name: McpName, config: WorkTrackerConfig = loadConfig()): boolean {
-  return !!config.mcp?.[name]?.command || (name === "linkedin" && !!config.linkedinMcpCommand?.length);
+  if (name === "chrome") return !!config.browser?.["agent-browser"]?.command;
+  return !!config.mcp?.[name]?.command || !!config.linkedinMcpCommand?.length;
 }
 /** Readable reasons only: process output can hold paths and tokens. */
 export function installFailure(name: McpName, error: unknown): string {

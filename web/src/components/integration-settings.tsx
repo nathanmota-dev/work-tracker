@@ -26,7 +26,7 @@ function initialTarget(scope: "acp" | "mcp", options: Target[]): Target {
 export function useIntegrationDraft(scope: "acp" | "mcp") {
   const api = useApi<IntegrationSettings>("integrations")
   const status = useIntegrations()
-  const options = (Object.keys(integrationLabels) as Target[]).filter(target => target.startsWith(`${scope}/`))
+  const options = (Object.keys(integrationLabels) as Target[]).filter(target => scope === "acp" ? target.startsWith("acp/") : !target.startsWith("acp/"))
   const [target, setTarget] = useState<Target>(() => initialTarget(scope, options))
   const [draft, setDraft] = useState<IntegrationEntry>()
   const [args, setArgs] = useState("")
@@ -68,7 +68,7 @@ export function IntegrationSettingsPanel({ scope }: { scope: "acp" | "mcp" }) {
   return <Panel title={scope === "acp" ? "Agent connection" : "Integrations"}>
     <p className="mb-4 text-sm text-muted-foreground">{scope === "acp"
       ? "Work Tracker runs opencode or Claude Code through ACP. Install the agent yourself, adjust its command only if needed, and test it before running skills. Stored arguments and environment values are hidden; keep their placeholders to preserve them or enter replacements."
-      : "Work Tracker installs the LinkedIn and Chrome MCP servers it needs; configure a command here only to use your own. Stored arguments and environment values are hidden; keep their placeholders to preserve them or enter replacements."}</p>
+      : "Work Tracker installs the browser automation CLI and LinkedIn MCP server it needs; configure a command here only to use your own. Stored arguments and environment values are hidden; keep their placeholders to preserve them or enter replacements."}</p>
     <LoadState {...api} retry={api.refresh} />
     {api.data && <form className="space-y-4" onSubmit={event => { event.preventDefault(); void save() }}>
       <Field label={scope === "acp" ? "Agent" : "Integration"}><SelectControl className={controlClass} value={target} disabled={saving || status.testing || dirty} onChange={event => choose(event.target.value as Target)}>{options.map(id => <option key={id} value={id}>{integrationLabels[id]}</option>)}</SelectControl></Field>
@@ -81,7 +81,7 @@ export function IntegrationSettingsPanel({ scope }: { scope: "acp" | "mcp" }) {
       {target.startsWith("acp/") && <Field label="Model to test (empty uses provider default)"><Input value={model} onChange={event => setModel(event.target.value)} /></Field>}
       <Button type="button" variant="outline" disabled={dirty || saving || status.testing} onClick={() => { setNotice(""); void status.test([target], model) }}>{status.testing ? scope === "acp" ? "Testing agent…" : "Testing integration…" : scope === "acp" ? "Test agent" : "Test saved integration"}</Button>
       <p className="text-sm">Executable: {diagnostic ? diagnostic.executable ? "available" : "missing" : "checking"}</p>
-      {target.startsWith("mcp/") && <InstallStatus install={status.data?.install?.find(item => `mcp/${item.name}` === target)} retry={() => void request("integrations/install", {}).then(status.refresh, e => setError((e as Error).message))} />}
+      {!target.startsWith("acp/") && <InstallStatus install={status.data?.install?.find(item => (item.name === "chrome" ? "browser/agent-browser" : `mcp/${item.name}`) === target)} retry={() => void request("integrations/install", {}).then(status.refresh, e => setError((e as Error).message))} />}
       {diagnostic?.diagnostic ? <div aria-label="Diagnostic results" className="space-y-2 text-sm"><p>Checked {new Date(diagnostic.diagnostic.checkedAt).toLocaleString()}{target.startsWith("acp/") ? ` · Model: ${diagnostic.diagnostic.model || "provider default"}` : ""}</p>{diagnostic.diagnostic.checks.map((check, i) => <p key={i}>{check.stage}: {check.state} — {check.message}</p>)}</div> : <p className="text-sm">Connection and authentication have not been tested for this configuration.</p>}
       <p className="text-sm text-muted-foreground">{scope === "acp" ? "Complete provider sign-in using the provider’s login command, then test again." : "Chrome browser access and the LinkedIn MCP session are independent. LinkedIn may open its own sign-in window during the test."}</p>
       {notice && <p role="status">{notice}</p>}
