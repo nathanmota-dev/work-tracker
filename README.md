@@ -12,6 +12,7 @@ and profile metrics in one place.
 - **Recruiters and interviews**: contacts, follow-up messages, and interview scheduling.
 - **Metrics** for your profile and job search over time.
 - **AI agents** connected through ACP (OpenCode and Claude Code), plus LinkedIn and browser access through configurable MCP.
+- **Your own agent** outside the app: an [MCP server](docs/mcp-server.md) lets it search, rank and track jobs, recruiters and applications.
 
 Your data stays on your computer, in `~/.work-tracker`.
 

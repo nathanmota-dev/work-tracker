@@ -35,6 +35,29 @@ test("an external agent records an application through the packaged command", as
   } finally { await client.close(); }
 });
 
+test("an external agent finds, saves and ranks a job with the packaged workflow", async () => {
+  const client = new Client({ name: "agent", version: "1" });
+  await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, "mcp"], env }));
+  const text = async (name: string, args: Record<string, unknown> = {}) =>
+    ((await client.callTool({ name, arguments: args })).content as { text: string }[])[0]!.text;
+  const call = async (name: string, args: Record<string, unknown> = {}) => JSON.parse(await text(name, args));
+  try {
+    // The skill files ship beside the CLI, outside its bundle.
+    expect(await text("get_workflow", { name: "search-jobs" })).toContain("# LinkedIn Job Scout");
+    expect((await client.listPrompts()).prompts.map((prompt) => prompt.name)).toContain("rank-jobs");
+    expect(await call("get_candidate_profile")).toMatchObject({ resume: null, experience_files: [] });
+    const url = "https://www.linkedin.com/jobs/view/4242/";
+    const { job } = await call("save_job", { url, title: "Engineer", company_name: "Example Corp", description: "Build services in Go." });
+    expect(await call("find_jobs", { linkedin_job_ids: ["4242"] })).toMatchObject({ total: 1, jobs: [{ id: job.id, applied: false }] });
+    expect(await call("save_ranking", { job_id: job.id, status: "scored", scores: { technical: 80, experience: 70, career: 75 }, strengths: ["Go"], gaps: ["Cloud"] })).toMatchObject({ status: "scored" });
+    const listed = spawnSync(process.execPath, [cli, "job", "list"], { env, encoding: "utf8" });
+    expect(JSON.parse(listed.stdout)).toContainEqual(expect.objectContaining({ id: job.id, ranking_status: "scored", description: "Build services in Go." }));
+    const contact = { name: "Rita", username: "rita", company: "Example Corp", company_urn: "1" };
+    const { recruiter } = await call("save_recruiter", contact);
+    expect((await call("record_outreach_sent", { recruiter_id: recruiter.id, channel: "connect_note" })).recruiter).toMatchObject({ status: "pending", attempt_state: "invited" });
+  } finally { await client.close(); }
+});
+
 test("the server exits when its input closes", () => {
   const ended = spawnSync(process.execPath, [cli, "mcp"], { env, input: "", encoding: "utf8", timeout: 10_000 });
   expect(ended).toMatchObject({ status: 0, stdout: "" });

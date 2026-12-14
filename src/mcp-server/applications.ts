@@ -12,6 +12,7 @@ import { localToday, parseDeadline } from "../deadlines/urgency.ts";
 import { linkedinJobId, normalizeLink } from "../jobs/identity.ts";
 import { saveJob } from "../jobs/store.ts";
 import { saveGuardedDescription } from "../postings/description.ts";
+import type { Outcome } from "./tool.ts";
 
 /** What an agent sees of an application; `stage` is null before it reaches the board. */
 export interface AgentApplication {
@@ -32,8 +33,6 @@ interface Row extends Omit<AgentApplication, "submitted" | "url"> {
   link: string | null;
   linkedin_job_id: string | null;
 }
-/** Result of a write; `changed` lists the tables whose screens must refresh. */
-export interface Outcome<T> { value: T; changed: string[] }
 
 /** Most same-company applications returned by one search. */
 const COMPANY_LIMIT = 20;

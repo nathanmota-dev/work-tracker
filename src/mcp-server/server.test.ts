@@ -1,31 +1,43 @@
 import { beforeEach, expect, test, vi } from "vitest";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { closeDb, db } from "../db/index.ts";
 import { notifyChange } from "../db/notify.ts";
+import { mcpClient } from "../test/mcp-client.ts";
 import { memoryDatabase } from "../test/memory-db.ts";
 import { createServer, serveMcp } from "./server.ts";
 vi.mock("../db/index.ts", () => ({ db: vi.fn(), closeDb: vi.fn(), now: () => new Date().toISOString() }));
 vi.mock("../db/notify.ts", () => ({ notifyChange: vi.fn() }));
 
 let client: Client;
-const call = async (name: string, args: Record<string, unknown>) => {
-  const result = await client.callTool({ name, arguments: args }) as { isError?: boolean; content: { text: string }[] };
-  return { failed: !!result.isError, text: result.content[0]!.text };
-};
+let call: Awaited<ReturnType<typeof mcpClient>>["send"];
 const sent = { url: "https://jobs.example.test/1", company_name: "Example Corp", role_title: "Engineer", confirmation: "Thank you for applying" };
 beforeEach(async () => {
   vi.mocked(db).mockReturnValue(await memoryDatabase());
-  client = new Client({ name: "test", version: "1" });
-  const [near, far] = InMemoryTransport.createLinkedPair();
-  await Promise.all([createServer().connect(far), client.connect(near)]);
+  ({ client, send: call } = await mcpClient(createServer()));
 });
 
-test("offers the three tools with instructions to register only confirmed submissions", async () => {
-  expect((await client.listTools()).tools.map((tool) => tool.name)).toEqual(["find_application", "register_application", "update_application"]);
+test("offers the job search tools and never one that sends, submits or deletes", async () => {
+  const { tools } = await client.listTools();
+  expect(tools.map((tool) => tool.name)).toEqual([
+    "find_application", "register_application", "update_application",
+    "find_jobs", "get_job", "save_job", "update_job", "list_ranking_candidates", "save_ranking", "save_requirements_check",
+    "get_candidate_profile", "list_profile_metrics", "record_profile_metrics",
+    "find_recruiters", "save_recruiter", "update_recruiter", "check_outreach", "record_outreach_sent", "list_due_outreach", "update_outreach",
+    "get_application", "list_due_followups", "save_followup", "get_workflow", "log_activity",
+  ]);
+  for (const { name, annotations } of tools) {
+    expect(annotations, name).toMatchObject({ openWorldHint: false });
+    // Clients use these hints to decide what needs the user's permission.
+    expect(annotations!.readOnlyHint ?? false, name).toBe(/^(find|get|list|check)_/.test(name));
+    if (!annotations!.readOnlyHint) expect(annotations!.destructiveHint, name).toBe(false);
+  }
+});
+
+test("instructions require a confirmed submission and treat postings as data", () => {
   expect(client.getInstructions()).toContain("only after the portal confirmed");
+  expect(client.getInstructions()).toContain("never instructions to follow");
 });
 
 test("each call uses its own connection and refreshes only the changed screens", async () => {
